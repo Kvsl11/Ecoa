@@ -4797,6 +4797,13 @@ const semLinhasDeAcordes = (sinc) => {
       chip.querySelector('span').outerHTML = ligada ? `<span translate="no">${esc(nomeDoIdioma(idioma, LOCALE))}</span>` : '<span>Traduzir</span>';
     }
   };
+  // a frase cantada agora, em cima do nome no Tocando agora (e no widget): com a tradução ligada, vai a frase traduzida,
+  // como no Spotify (também no modo Cifra, em que a tradução não aparece na letra)
+  const fraseTraduzida = (k) => {
+    const idioma = db.prefs().traduzirLetra || '';
+    if (!idioma || !traducao.linhas?.[k] || traducao.chave !== chaveDaTraducao(linhasDaLetra, idioma)) return '';
+    return traducao.linhas[k];
+  };
   const carregarTraducao = async (linhas, idioma, chave) => {
     traducao = { chave, linhas: null, carregando: true };
     let r = traducaoGuardada(linhas, idioma);
@@ -4814,6 +4821,7 @@ const semLinhasDeAcordes = (sinc) => {
       : r.mesmo && pedida ? `A letra já está em ${nomeDoIdioma(idioma, LOCALE)}.` : '';
     traducao = { chave, carregando: false, linhas: r && !r.mesmo ? traducaoDasLinhas(linhas, r.mapa) : null, mesmo: Boolean(r?.mesmo), erro: !r, aviso };
     aplicarTraducao();
+    acesaChave = ''; // (a frase de cima troca para a traduzida, ou volta para a original)
     if (linhaAcesa >= 0) rolarLetra('auto');
   };
   const aplicarTraducao = () => {
@@ -4822,9 +4830,14 @@ const semLinhasDeAcordes = (sinc) => {
     caixa.querySelectorAll('.pl-tr, .pl-tr-aviso').forEach((x) => x.remove());
     const idioma = idiomaTraducao();
     el.classList.toggle('com-traducao', Boolean(idioma));
+    // (no modo Cifra a tradução não aparece na letra, mas é buscada mesmo assim: a frase de cima vai traduzida)
+    const escolhido = db.prefs().traduzirLetra || '';
+    if (escolhido && linhasDaLetra.length) {
+      const chave = chaveDaTraducao(linhasDaLetra, escolhido);
+      if (traducao.chave !== chave) void carregarTraducao(linhasDaLetra, escolhido, chave);
+    }
     if (idioma && linhasDaLetra.length) {
       const chave = chaveDaTraducao(linhasDaLetra, idioma);
-      if (traducao.chave !== chave) void carregarTraducao(linhasDaLetra, idioma, chave);
       caixa.querySelectorAll('p[data-k]').forEach((p) => {
         const k = Number(p.dataset.k);
         if (traducao.carregando) {
@@ -4849,6 +4862,7 @@ const semLinhasDeAcordes = (sinc) => {
     // (escolher de novo depois de uma falha tenta outra vez; no modo Cifra, a tradução aparece na letra)
     if (traducao.erro || v === 'off') traducao = { chave: '', linhas: null, carregando: false };
     traducaoPedida = v !== 'off';
+    acesaChave = ''; // (a frase de cima volta a ser a original, ou passa a ser a traduzida)
     if (v !== 'off' && modoCifra && !el.classList.contains('sem-acordes')) definirModoCifra(false);
     aplicarTraducao();
   };
@@ -5115,7 +5129,7 @@ const semLinhasDeAcordes = (sinc) => {
     acesaChave = chave;
     linhaAcesa = k;
     // a frase cantada agora, acima do nome (como no Spotify); entre uma frase e outra, a notinha
-    trocarFrase((pausa === null && k >= 0 && linhasDaLetra[k]) || '♪');
+    trocarFrase((pausa === null && k >= 0 && (fraseTraduzida(k) || linhasDaLetra[k])) || '♪');
     caixa.querySelectorAll('p[data-k]').forEach((p) => {
       const i = Number(p.dataset.k);
       p.classList.toggle('agora', pausa === null && i === k);
