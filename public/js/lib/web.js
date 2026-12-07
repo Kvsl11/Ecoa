@@ -28,7 +28,7 @@ export function usarBuscaNativa(fn) { buscaNativa = typeof fn === 'function' ? f
 const direto = () => !NO_NAVEGADOR || Boolean(buscaNativa);
 
 // os serviços que respondem com CORS liberado (o site já os lê direto do navegador)
-const CORS_LIVRE = /^https:\/\/(solr\.sscdn\.co|lrclib\.net|itunes\.apple\.com|www\.theaudiodb\.com|musicbrainz\.org|[a-z-]+\.wikipedia\.org|commons\.wikimedia\.org|kvsl11\.github\.io)\/|^https:\/\/www\.youtube\.com\/oembed\?/i;
+const CORS_LIVRE = /^https:\/\/(solr\.sscdn\.co|lrclib\.net|itunes\.apple\.com|www\.theaudiodb\.com|musicbrainz\.org|[a-z-]+\.wikipedia\.org|commons\.wikimedia\.org|translate\.googleapis\.com|kvsl11\.github\.io)\/|^https:\/\/www\.youtube\.com\/oembed\?/i;
 export const peloWebView = (url) => CORS_LIVRE.test(String(url)) || PIPED.some((b) => String(url).startsWith(`${b}/`));
 async function comTempoLimite(fetchImpl, url, headers, timeout) {
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -722,6 +722,21 @@ async function jsonSemCors(url, { fetchImpl, proxies = PROXIES_JSON } = {}) {
     const res = await buscar(alvo, { fetchImpl, timeout: 10000, headers });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return lerJsonp(await res.text());
+  })).catch(() => null);
+}
+// Um JSON de um serviço que pode ou não liberar CORS (o Google Tradutor da letra): direto (no navegador, no APK ou no
+// Node) e, se não der, pelos serviços públicos que abrem a página por nós
+export async function lerJsonAberto(url, { fetchImpl, timeout = 10000 } = {}) {
+  const ler = (texto) => JSON.parse(String(texto).trim().replace(/^\)\]\}'\s*/, ''));
+  try {
+    const res = await buscar(url, { fetchImpl, timeout });
+    if (res.ok) return ler(await res.text());
+  } catch { /* vai pelos serviços públicos */ }
+  if (!NO_NAVEGADOR || buscaNativa) return null;
+  return Promise.any(PROXIES_JSON.slice(0, 2).map(async (p) => {
+    const res = await buscar(viaProxy(p, url), { fetchImpl, timeout });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return ler(await res.text());
   })).catch(() => null);
 }
 // as linhas de créditos que a NetEase põe no começo ("作词 : …", "作曲 : …") e o título/artista falados no começo

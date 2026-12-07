@@ -3382,6 +3382,37 @@ html.pp #player .pl-letra-bts2 { display: flex; align-items: center; margin: 0 -
 html.pp #player .pl-letra-bts2 .grow { flex: 1; }
 html.pp #player .pl-letra-bts2 .icon-btn { width: 44px; height: 44px; color: #fff; }
 html.pp #player .pl-letra-pe .pl-play { justify-self: center; }
+/* o play no meio e, no canto de baixo à direita, o compartilhar (como no Spotify) */
+html.pp #player .pl-letra-play { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+html.pp #player .pl-letra-play .pl-letra-share { justify-self: end; width: 44px; height: 44px; margin-right: -8px; color: #fff; }
+:root[data-theme="light"].pp #player.letra-cheia .pl-letra-play .pl-letra-share { color: var(--lt); }
+
+/* a letra traduzida, como no Spotify: a tradução embaixo de cada frase, em letra menor e mais leve, com a cor da frase
+   (acende junto com ela); enquanto o tradutor responde, uma faixa no lugar, com o brilho passando */
+html.pp #player .pl-linhas p .pl-tr { display: block; margin-top: 4px; font-size: 0.68em; font-weight: 500; line-height: 1.36; letter-spacing: 0; opacity: 0.92; text-shadow: none; }
+html.pp #player .pl-linhas p .pl-tr.carregando { position: relative; overflow: hidden; width: 72%; height: 0.9em; margin-top: 7px; border-radius: 6px; background: rgb(255 255 255 / 0.16); opacity: 1; }
+html.pp #player .pl-linhas p:nth-of-type(3n) .pl-tr.carregando { width: 55%; }
+html.pp #player .pl-linhas p:nth-of-type(3n+1) .pl-tr.carregando { width: 84%; }
+html.pp #player .pl-linhas p .pl-tr.carregando::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent); animation: shimmer 1.2s infinite; }
+html.pp #player .pl-linhas .pl-tr-aviso { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 9px 12px; border-radius: 12px;
+  font-size: 13px; font-weight: 600; line-height: 1.35; color: rgb(255 255 255 / 0.9); background: rgb(0 0 0 / 0.22); }
+html.pp #player .pl-linhas .pl-tr-aviso svg { flex: none; }
+/* o botão 文A no cartão, ligado: em branco */
+html.pp #player .pl-letra-cab .pl-trad-bt[aria-pressed="true"] { background: #fff; color: #000 !important; }
+html:where([data-theme="light"]).pp #player .pl-letra-cab .pl-trad-bt[aria-pressed="true"] { background: var(--lt); color: #fff !important; }
+/* embaixo da letra na tela toda: "Traduzir" contornado, ou o idioma escolhido numa pílula branca */
+#player .pl-trad-chip { display: none; }
+html.pp #player.letra-cheia .pl-trad-chip { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 60%; height: 32px; margin: 0 6px 0 8px; padding: 0 13px 0 10px;
+  border: 1px solid rgb(255 255 255 / 0.55); border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+html.pp #player.letra-cheia .pl-trad-chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+html.pp #player.letra-cheia .pl-trad-chip svg { flex: none; width: 16px; height: 16px; }
+html.pp #player.letra-cheia .pl-trad-chip.on { border-color: #fff; background: #fff; color: #000; }
+html.pp #player.letra-cheia.cifra-on:not(.sem-acordes) .pl-trad-chip:not(.on) { opacity: 0.7; }
+:root[data-theme="light"].pp #player.letra-cheia .pl-trad-chip { border-color: color-mix(in srgb, var(--lt) 55%, transparent); color: var(--lt); }
+:root[data-theme="light"].pp #player.letra-cheia .pl-trad-chip.on { border-color: var(--lt); background: var(--lt); color: #fff; }
+:root[data-theme="light"].pp #player.letra-cheia .pl-linhas p .pl-tr.carregando { background: color-mix(in srgb, var(--lt) 14%, transparent); }
+:root[data-theme="light"].pp #player.letra-cheia .pl-linhas .pl-tr-aviso { color: var(--lt); background: color-mix(in srgb, var(--lt) 10%, transparent); }
 
 /* o karaokê, como o "Sing" do Apple Music: o microfone à direita, logo acima da barra de baixo da letra na tela toda,
    numa bolinha de vidro claro (o fundo desfocado por trás). Ao ligar (ou arrastando), ela cresce para cima com um
