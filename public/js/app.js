@@ -55,9 +55,10 @@ import { tituloEVersao } from './lib/html.js';
 import { analisarLetra, catalogoExplicito, decidirExplicita, tituloExplicito } from './lib/explicita.js';
 import { cifraNasLinhas } from './lib/cifra-sincronizada.js';
 import { prepararAcordes, tocarAcorde } from './lib/violao.js';
-import { usarBuscaNativa, creditosDaWikipedia, nomesDoVideoDoArtista, audioDbDaMusica, audioDbDoArtista, generosDoArtista, audioDoVideo, buscarYoutube as buscarYoutubeNaWeb, ehImagemPadrao, legendasDoVideo, semCensura, cifraComoCantada, canalDoArtista, duracaoDoVideo, fotosDosVideos, cifraTextoParaChordPro, ehCifraClub, letraParaChordPro, letraSincronizada, repararCifraInvisivel, temposCorrigidos, tituloDoVideo, youtubeOEmbed } from './lib/web.js';
+import { usarBuscaNativa, lerJsonAberto, creditosDaWikipedia, nomesDoVideoDoArtista, audioDbDaMusica, audioDbDoArtista, generosDoArtista, audioDoVideo, buscarYoutube as buscarYoutubeNaWeb, ehImagemPadrao, legendasDoVideo, semCensura, cifraComoCantada, canalDoArtista, duracaoDoVideo, fotosDosVideos, cifraTextoParaChordPro, ehCifraClub, letraParaChordPro, letraSincronizada, repararCifraInvisivel, temposCorrigidos, tituloDoVideo, youtubeOEmbed } from './lib/web.js';
 import { emIngles, hashtagsDaMusica, numeroCurto } from './lib/hashtags.js';
 import { IDIOMA, LOCALE, t, traduzirArvore, iniciarTraducao, definirDados, idiomaEscolhido, escolherIdioma } from './lib/i18n.js';
+import { chaveDaTraducao, guardarTraducao, idiomasDaLista, nomeDoIdioma, traducaoDasLinhas, traducaoGuardada, traduzirFrases } from './lib/traducao.js';
 const noIdioma = t; // (o t() com outro nome, para as funções em que "t" já é outra coisa)
 import { buscarArtistasCifraClub, getArtistaCifraClub, getDiscografiaCifraClub, getTodasMusicasCifraClub, buscarCifraClub, buscarLetras, getCifraClub, getLetra, letraReserva, buscarCindy, carregarCantos, carregarHinario, diretorioJunior, getCanto, getLiturgiaDoDia, getMissa, getOracao, indiceMusicasParaMissa, indiceOracoes, liturgiaGuardada, missalDoDia, missaGuardada, prepararOffline } from './fonte.js';
 
@@ -3808,13 +3809,13 @@ const player = (() => {
       <button class="icon-btn" data-pl="compartilhar" aria-label="Compartilhar" title="Compartilhar">${icon('share', 20)}</button>
       <button class="icon-btn" data-pl="fila" aria-label="Fila" title="Fila">${icon('queue', 20)}</button>
     </div>
-    <section class="pl-letra" hidden><div class="pl-letra-topo"><button class="icon-btn" data-pl="letra-fechar" aria-label="Fechar a letra" title="Fechar">${icon('down', 24)}</button><span class="pl-letra-nome"><b></b><small></small></span><span class="pl-letra-dir"><button class="icon-btn pl-leitura" data-pl="leitura" aria-pressed="false" aria-label="Só a letra, para ler" title="Só a letra (tira o resto da tela)">${icon('eye', 18)}</button><button class="pl-ver-cifra" data-pl="ver-cifra" aria-pressed="false" aria-label="Mostrar os acordes" title="Mostrar os acordes"><span class="seg-letra">Letra</span><span class="seg-cifra">Cifra</span></button></span></div><div class="pl-letra-cab"><h3>Letra</h3><span class="pl-letra-bts"><button class="icon-btn" data-pl="compartilhar-letra" aria-label="Compartilhar a letra" title="Compartilhar a letra">${icon('share', 16)}</button><button class="icon-btn" data-pl="cheio" aria-label="Letra na tela toda" title="Letra na tela toda">${icon('expand', 16)}</button></span></div><div class="pl-ferr">
+    <section class="pl-letra" hidden><div class="pl-letra-topo"><button class="icon-btn" data-pl="letra-fechar" aria-label="Fechar a letra" title="Fechar">${icon('down', 24)}</button><span class="pl-letra-nome"><b></b><small></small></span><span class="pl-letra-dir"><button class="icon-btn pl-leitura" data-pl="leitura" aria-pressed="false" aria-label="Só a letra, para ler" title="Só a letra (tira o resto da tela)">${icon('eye', 18)}</button><button class="pl-ver-cifra" data-pl="ver-cifra" aria-pressed="false" aria-label="Mostrar os acordes" title="Mostrar os acordes"><span class="seg-letra">Letra</span><span class="seg-cifra">Cifra</span></button></span></div><div class="pl-letra-cab"><h3>Letra</h3><span class="pl-letra-bts"><button class="icon-btn pl-trad-bt" data-pl="traduzir" aria-pressed="false" aria-label="Traduzir a letra" title="Traduzir a letra">${icon('traduzir', 16)}</button><button class="icon-btn" data-pl="compartilhar-letra" aria-label="Compartilhar a letra" title="Compartilhar a letra">${icon('share', 16)}</button><button class="icon-btn" data-pl="cheio" aria-label="Letra na tela toda" title="Letra na tela toda">${icon('expand', 16)}</button></span></div><div class="pl-ferr">
       <button class="pl-ferr-g pl-ferr-tom so-cifra" data-pl="tons" aria-haspopup="dialog" aria-label="Escolher o tom" title="Escolher o tom"><b class="pl-tom"></b>${icon('down', 14)}</button>
       <span class="pl-ferr-g so-cifra"><button data-pl="capo-" aria-label="Capotraste uma casa abaixo" title="Capotraste: uma casa abaixo">−</button><b class="pl-capo"></b><button data-pl="capo+" aria-label="Capotraste uma casa acima" title="Capotraste: uma casa acima">+</button></span>
       <span class="pl-ferr-g"><button data-pl="fonte-" aria-label="Letra menor" title="Letra menor"><span class="a-menor">A</span></button><button data-pl="fonte+" aria-label="Letra maior" title="Letra maior"><span class="a-maior">A</span></button></span>
       <button class="pl-ferr-rolar so-cifra" data-pl="rolar" aria-pressed="false" aria-label="Rolagem automática" title="Rolagem automática">${icon('down', 16)}<span>Rolar</span></button>
       <button class="pl-ferr-acordes so-cifra" data-pl="acordes" aria-pressed="false" aria-label="Diagrama dos acordes" title="Diagrama dos acordes">${icon('diagrama', 18)}</button></div><div class="pl-acordes" hidden></div><div class="pl-cifra"></div><div class="pl-linhas"></div>
-      <div class="pl-letra-pe"><span class="pl-karaoke-etapa" aria-hidden="true" hidden></span><div class="pl-karaoke" data-estado="desligado" hidden><div class="pl-karaoke-trilho" role="slider" aria-label="Volume da voz" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="-1"><i class="pl-karaoke-nivel"></i></div><span class="pl-karaoke-pct" aria-hidden="true"><b></b>${icon('up', 14)}</span><button type="button" class="pl-karaoke-bt" aria-pressed="false" aria-label="Karaokê: tirar a voz" title="Karaokê: tirar a voz">${MICROFONE_KARAOKE}</button></div><div class="pl-letra-bts2"><button class="icon-btn" data-pl="compartilhar-letra" aria-label="Compartilhar a letra" title="Compartilhar a letra">${icon('share', 22)}</button><span class="grow"></span><button class="icon-btn pl-mais" data-pl="menu" aria-label="Mais opções" title="Mais opções">${icon('more', 22)}</button></div>
+      <div class="pl-letra-pe"><span class="pl-karaoke-etapa" aria-hidden="true" hidden></span><div class="pl-karaoke" data-estado="desligado" hidden><div class="pl-karaoke-trilho" role="slider" aria-label="Volume da voz" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="-1"><i class="pl-karaoke-nivel"></i></div><span class="pl-karaoke-pct" aria-hidden="true"><b></b>${icon('up', 14)}</span><button type="button" class="pl-karaoke-bt" aria-pressed="false" aria-label="Karaokê: tirar a voz" title="Karaokê: tirar a voz">${MICROFONE_KARAOKE}</button></div><div class="pl-letra-bts2"><button class="pl-trad-chip" data-pl="traduzir" aria-pressed="false" aria-label="Traduzir a letra" title="Traduzir a letra">${icon('traduzir', 16)}<span>Traduzir</span></button><button class="icon-btn" data-pl="compartilhar-letra" aria-label="Compartilhar a letra" title="Compartilhar a letra">${icon('share', 22)}</button><span class="grow"></span><button class="icon-btn pl-mais" data-pl="menu" aria-label="Mais opções" title="Mais opções">${icon('more', 22)}</button></div>
         <div class="pl-tempo"><span class="pl-t0"></span><div class="pl-prog" role="slider" tabindex="0" aria-label="Tempo da música" title="Ir para este ponto"><i></i></div><span class="pl-t1"></span></div>
         <button class="icon-btn pl-play" data-pl="play" aria-label="Tocar/pausar">${icon('play', 20)}</button></div></section>
     <div class="pl-extra" hidden></div>`;
@@ -4759,8 +4760,9 @@ const semLinhasDeAcordes = (sinc) => {
     const nota = (id) => `<p class="pl-pausa" data-pausa="${id}" aria-label="Só música"><i>♪</i><i>♪</i><i>♪</i></p>`;
     fins = tempos ? tempos.map((x, k) => fimCantado(tempos, linhas, k)) : null;
     const pausaAntes = (k) => tempos && (k === 0 ? tempos[0].inicio >= PAUSA_INICIO : tempos[k].inicio - fins[k - 1] >= PAUSA_MEIO);
-    $('.pl-linhas', el).innerHTML = linhas.map((l, k) => `${marcas.has(k) ? `<h4 class="pl-parte">${esc(marcas.get(k))}</h4>` : ''}${pausaAntes(k) ? nota(k) : ''}<p data-k="${k}">${esc(l)}</p>`).join('')
+    $('.pl-linhas', el).innerHTML = linhas.map((l, k) => `${marcas.has(k) ? `<h4 class="pl-parte">${esc(marcas.get(k))}</h4>` : ''}${pausaAntes(k) ? nota(k) : ''}<p data-k="${k}" translate="no">${esc(l)}</p>`).join('')
       + (tempos?.length && duracao > 0 && duracao - tempos[tempos.length - 1].fim >= PAUSA_MUSICA ? nota('fim') : '');
+    aplicarTraducao();
     desenharCifra();
     // O player também consulta apenas o LRCLIB quando a faixa ainda não tem sincronia.
     if (!sinc && song && atual?.youtube && !atual.semVideo && !tentouSincronizar.has(midiaDe(song))) {
@@ -4777,6 +4779,78 @@ const semLinhasDeAcordes = (sinc) => {
         });
       }
     }
+  };
+  // ---- a letra traduzida, como no Spotify: o botão 文A (no cartão e embaixo, na letra na tela toda) abre a folha
+  // "Traduzir letra" com os idiomas; escolhido um, cada frase ganha a tradução embaixo, em letra menor (enquanto o
+  // tradutor responde, uma faixa cinza no lugar). O idioma fica guardado (prefs.traduzirLetra) e vale para as outras
+  // músicas; a tradução fica guardada no aparelho (lib/traducao.js), não na música
+  let traducao = { chave: '', linhas: null, carregando: false };
+  let traducaoPedida = false; // a pessoa acabou de escolher o idioma (o aviso de "já está nesse idioma" só aí)
+  const idiomaTraducao = () => (modoCifra && !el.classList.contains('sem-acordes') ? '' : db.prefs().traduzirLetra || '');
+  const botoesTraducao = () => {
+    const idioma = db.prefs().traduzirLetra || '';
+    const ligada = Boolean(idioma) && !traducao.mesmo;
+    el.querySelectorAll('[data-pl="traduzir"]').forEach((b) => b.setAttribute('aria-pressed', String(ligada)));
+    const chip = $('.pl-trad-chip', el);
+    if (chip) {
+      chip.classList.toggle('on', ligada);
+      chip.querySelector('span').outerHTML = ligada ? `<span translate="no">${esc(nomeDoIdioma(idioma, LOCALE))}</span>` : '<span>Traduzir</span>';
+    }
+  };
+  const carregarTraducao = async (linhas, idioma, chave) => {
+    traducao = { chave, linhas: null, carregando: true };
+    let r = traducaoGuardada(linhas, idioma);
+    if (!r) {
+      try {
+        r = await traduzirFrases(linhas, idioma, (url) => lerJsonAberto(url));
+        if (r.mesmo || Object.keys(r.mapa).length) guardarTraducao(linhas, idioma, r);
+      } catch { r = null; }
+    }
+    if (traducao.chave !== chave) return;
+    const pedida = traducaoPedida;
+    traducaoPedida = false;
+    // (o aviso fica em cima da letra: a falha, ou, logo depois de escolher o idioma, a letra que já está nele)
+    const aviso = !r ? 'Não foi possível traduzir a letra agora. Toque em Traduzir para tentar de novo.'
+      : r.mesmo && pedida ? `A letra já está em ${nomeDoIdioma(idioma, LOCALE)}.` : '';
+    traducao = { chave, carregando: false, linhas: r && !r.mesmo ? traducaoDasLinhas(linhas, r.mapa) : null, mesmo: Boolean(r?.mesmo), erro: !r, aviso };
+    aplicarTraducao();
+    if (linhaAcesa >= 0) rolarLetra('auto');
+  };
+  const aplicarTraducao = () => {
+    const caixa = $('.pl-linhas', el);
+    if (!caixa) return;
+    caixa.querySelectorAll('.pl-tr, .pl-tr-aviso').forEach((x) => x.remove());
+    const idioma = idiomaTraducao();
+    el.classList.toggle('com-traducao', Boolean(idioma));
+    if (idioma && linhasDaLetra.length) {
+      const chave = chaveDaTraducao(linhasDaLetra, idioma);
+      if (traducao.chave !== chave) void carregarTraducao(linhasDaLetra, idioma, chave);
+      caixa.querySelectorAll('p[data-k]').forEach((p) => {
+        const k = Number(p.dataset.k);
+        if (traducao.carregando) {
+          if (/\p{L}/u.test(linhasDaLetra[k] || '')) p.insertAdjacentHTML('beforeend', '<small class="pl-tr carregando" aria-hidden="true"></small>');
+        } else if (traducao.linhas?.[k]) {
+          const tr = document.createElement('small');
+          tr.className = 'pl-tr';
+          tr.textContent = traducao.linhas[k];
+          p.append(tr);
+        }
+      });
+      if (traducao.aviso && traducao.chave === chave) caixa.insertAdjacentHTML('afterbegin', `<div class="pl-tr-aviso">${icon('traduzir', 16)}<span>${esc(traducao.aviso)}</span></div>`);
+    }
+    botoesTraducao();
+  };
+  const escolherTraducao = async () => {
+    const agora = db.prefs().traduzirLetra || '';
+    const opcoes = [{ valor: 'off', rotulo: 'Desligada' }, ...idiomasDaLista(LOCALE).map(({ codigo, nome }) => ({ valor: codigo, rotulo: nome }))];
+    const v = await escolherNaLista({ titulo: 'Traduzir letra', opcoes, atual: agora || 'off', cls: 'trad-dlg' });
+    if (!v) return;
+    db.setPref('traduzirLetra', v === 'off' ? '' : v);
+    // (escolher de novo depois de uma falha tenta outra vez; no modo Cifra, a tradução aparece na letra)
+    if (traducao.erro || v === 'off') traducao = { chave: '', linhas: null, carregando: false };
+    traducaoPedida = v !== 'off';
+    if (v !== 'off' && modoCifra && !el.classList.contains('sem-acordes')) definirModoCifra(false);
+    aplicarTraducao();
   };
   // só as partes longas só de instrumentos (introdução, solo, final) ganham as notinhas: as pausas curtas entre as
   // estrofes não
@@ -4849,6 +4923,7 @@ const semLinhasDeAcordes = (sinc) => {
     db.setPref('letraModo', ligar ? 'cifra' : 'letra');
     pararRolagem();
     desenharCifra();
+    aplicarTraducao();
   };
   const desenharCifra = () => {
     const box = $('.pl-cifra', el);
@@ -7924,6 +7999,7 @@ const semLinhasDeAcordes = (sinc) => {
       return;
     }
     if (b.dataset.pl === 'cheio') { letraCheia(true); return; }
+    if (b.dataset.pl === 'traduzir') { void escolherTraducao(); return; }
     if (b.dataset.pl === 'letra-fechar') { if (letraDaPagina) fecharMusica(); else letraCheia(false); return; }
     if (b.dataset.pl === 'ver-cifra') { definirModoCifra(!modoCifra); if (!el.classList.contains('letra-cheia')) letraCheia(true); return; }
     if (b.dataset.pl === 'ver-video') {

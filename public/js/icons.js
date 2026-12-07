@@ -18,6 +18,8 @@ const P = {
   queue: '<rect x="3" y="3.5" width="18" height="6.5" rx="1.6"/><path d="M3 15h18M3 20h18"/>',
   shrink: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  // traduzir a letra (como o do Spotify): o ideograma à esquerda e o "A" à direita
+  traduzir: '<path d="M3 5.5h9M7.5 3v2.5M10.2 5.5c-.9 3.7-3.3 6.7-6.7 8.6M5.6 8.8c1.3 2 3 3.6 5 4.7"/><path d="M12.5 21l4.3-10 4.2 10M14 17.6h5.6"/>',
   share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.3M8.3 13.3l7.4 4.3"/>',
   // ouvir em outro aparelho (como o do Spotify): o celular atrás, só a borda da esquerda e um tracinho embaixo, e a caixa
   // de som na frente, com o alto-falante grande e o pequeno, separada do celular por um vão

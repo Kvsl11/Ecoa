@@ -5,6 +5,14 @@
 // ao escrever uma nova, apague a mais antiga. A data é a do Brasil (horário de Brasília), não a do servidor.
 export const NOVIDADES = [
   {
+    versao: 683, data: '2026-12-07', titulo: "Tradução da letra no player, com o idioma escolhido em uma lista e a tradução exibida abaixo de cada frase",
+    itens: [
+      { tipo: 'novo', texto: "Foi incluída a tradução da letra no player, no mesmo formato do Spotify: o botão de tradução no cartão Letra e a pílula Traduzir abaixo da letra na tela toda abrem a lista Traduzir letra, com Desligada e 20 idiomas (entre eles português, inglês, espanhol, italiano, francês, alemão e latim), nomeados no idioma do aplicativo. Com um idioma escolhido, cada frase passa a exibir a tradução logo abaixo, em letra menor, acompanhando o destaque da letra sincronizada; enquanto a tradução é obtida, uma faixa animada ocupa o lugar de cada tradução. O idioma escolhido fica guardado e vale para as demais músicas." },
+      { tipo: 'melhoria', texto: "A tradução é obtida do serviço aberto do Google Tradutor, com as frases repetidas enviadas uma única vez, e fica guardada no aparelho (as 80 letras mais recentes), sem alterar a música salva: a mesma letra é exibida traduzida de imediato e sem internet. Quando a letra já está no idioma escolhido, nenhuma tradução é exibida; em caso de falha, um aviso é exibido acima da letra e um novo toque em Traduzir repete a tentativa. Ao escolher um idioma no modo Cifra, a tela passa para o modo Letra." },
+      { tipo: 'melhoria', texto: "Verificado em navegador, em 390 px, nos três idiomas do aplicativo, com a resposta do tradutor simulada: a lista, a faixa de carregamento, a tradução abaixo das frases no cartão e na tela toda e a pílula com o nome do idioma. Pendente: a resposta real do Google Tradutor não foi obtida neste ambiente (o serviço recusou as consultas do servidor de testes) e o recurso não foi executado em aparelho." },
+    ],
+  },
+  {
     versao: 682, data: '2026-11-15', titulo: "Música criada dentro de um repertório deixa de entrar nas Músicas curtidas; salvar uma música deixa de iniciar o download",
     itens: [
       { tipo: 'correcao', texto: "A música criada do zero a partir de um repertório ou de uma playlist (pelo Criar música da lista, pelo Criar do zero do Adicionar e da fila) era gravada sem a marca de música apenas do repertório e passava a aparecer nas Músicas curtidas. A música criada desse modo passou a ficar apenas no repertório ou na playlist; o + continua a colocá-la nas Músicas curtidas. O download dessas músicas também as mantém apenas no repertório. As músicas criadas antes desta versão permanecem nas Músicas curtidas, pois a origem delas não fica registrada, e podem ser retiradas pelo ✓ sem sair do repertório." },
@@ -84,21 +92,13 @@ export const NOVIDADES = [
       { tipo: 'melhoria', texto: "Pendente: verificado em navegador, em 390 px, em português, inglês e espanhol; o download completo pelo baixador do celular não foi executado em aparelho." },
     ],
   },
-  {
-    versao: 673, data: '2026-11-12', titulo: "Lista do repertório passa a seguir a da playlist: ícones sempre no início da linha, antes da parte da missa",
-    itens: [
-      { tipo: 'melhoria', texto: "Na lista do repertório, a parte da missa vinha antes dos ícones da música; quando o download mudava de estado (baixando, incompleto, baixado), o ícone era inserido de novo no início da linha, e em algumas músicas ele ficava antes da parte e em outras depois. A linha passou a seguir a mesma ordem da playlist em todas as músicas: os ícones (download, selo \"E\", karaokê, cifra e vídeo), a parte da missa, o artista com a foto e a duração, separados por \"•\". O tom passou a ficar ao lado do botão de opções, como na playlist." },
-      { tipo: 'correcao', texto: "Foram removidos os separadores excedentes (\"Vídeo • · 0:58\" no repertório e \"Vídeo •\" no fim da linha na playlist, quando não havia artista). No repertório, com a parte da missa na linha, o vídeo passou a ser indicado apenas pelo ícone, e a parte fica inteira até 55% da largura; quando falta espaço, o nome do artista é encurtado primeiro. Verificado em 390 px em português, inglês e espanhol, sem texto sobreposto nem passando da largura." },
-      { tipo: 'melhoria', texto: "Pendente: verificado em navegador; não executado em aparelho." },
-    ],
-  },
 ];
 
 // A primeira versão de cada mês. O número mostrado ("2026.10.31-383") é a data da versão e quantas versões o mês já
 // teve: recomeça do 1 quando o mês vira. O número de verdade (o do sw.js, que atualiza o app) continua subindo sempre.
 // Ao publicar a primeira versão de um mês novo, acrescente aqui o mês com o número dela (um teste confere).
 // (outubro de 2026: o app começou nele, na versão 1; novembro começou na 384)
-export const PRIMEIRA_DO_MES = { '2026-10': 1, '2026-11': 384 };
+export const PRIMEIRA_DO_MES = { '2026-10': 1, '2026-11': 384, '2026-12': 683 };
 export function versaoMostrada(versao, data) {
   const d = String(data || '');
   const primeira = PRIMEIRA_DO_MES[d.slice(0, 7)] ?? 1;
