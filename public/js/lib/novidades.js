@@ -5,6 +5,13 @@
 // ao escrever uma nova, apague a mais antiga. A data é a do Brasil (horário de Brasília), não a do servidor.
 export const NOVIDADES = [
   {
+    versao: 686, data: '2026-12-20', titulo: "Tradução da letra: cada frase deixa de exibir a tradução duas vezes",
+    itens: [
+      { tipo: 'correcao', texto: "Com a tradução da letra ligada, cada frase exibia a tradução repetida duas vezes ao abrir uma música cuja tradução já estava guardada no aparelho (uma música traduzida antes, ao voltar a ela ou ao chegar a vez dela na fila). A tradução guardada é obtida de imediato, sem consulta ao tradutor, e a rotina que insere as traduções na letra era executada uma segunda vez dentro da primeira: a remoção das traduções anteriores ocorria antes do carregamento, e as duas execuções inseriam a tradução. A remoção passou a ocorrer depois do carregamento, e cada frase passou a exibir a tradução uma única vez; na primeira tradução de uma música, obtida do tradutor com atraso, o problema não ocorria." },
+      { tipo: 'melhoria', texto: "Verificado em navegador com a rotina do aplicativo e uma tradução guardada no aparelho: antes da correção, 2 traduções por frase; depois, 1. Pendente: não conferido em aparelho." },
+    ],
+  },
+  {
     versao: 685, data: '2026-12-20', titulo: "PowerPoint da missa: o modelo do Advento, com a oração do acendimento da vela antes da capa, passa a ser preenchido corretamente",
     itens: [
       { tipo: 'correcao', texto: "O modelo de PowerPoint do Advento passou a trazer, antes da capa, o slide \"Oração Acendimento da Vela (Coroa do Advento)\". O gerador tratava sempre o primeiro slide como capa: escrevia a celebração do dia sobre o texto da oração e mantinha na capa verdadeira o exemplo do modelo e a instrução \"EXCLUIR\" em vermelho. A capa passou a ser localizada pelo slide que contém essa instrução, entre os slides anteriores ao primeiro canto; a oração da Coroa permanece inalterada e os modelos sem esse slide continuam a ser preenchidos como antes." },
@@ -76,15 +83,6 @@ export const NOVIDADES = [
       { tipo: 'correcao', texto: "O cartão de reserva do convite, desenhado pelo Android, e o texto que o acompanha estavam fixos em português; passaram a ser lidos dos textos do aplicativo nos três idiomas. Os erros do baixador do celular que ainda não tinham tradução (vídeo longo demais e envio só do áudio) foram incluídos nos dicionários e aparecem traduzidos na notificação de download. Disponível mediante atualização do aplicativo." },
       { tipo: 'melhoria', texto: "Foi incluído um teste que lê no código todos os textos das notificações e os que passam pela tradução fora da tela (o texto de compartilhar, os cartões desenhados, os avisos do sistema) e falha quando algum deles não existe em inglês ou em espanhol. Na conferência atual, todos os textos estão traduzidos; em teste em navegador, o texto copiado ao compartilhar um repertório saiu como \"Setlist · 9 songs · Sun, 11/15/2026\" em inglês e \"Repertorio · 9 canciones · dom, 15/11/2026\" em espanhol, com os nomes das músicas mantidos como foram escritos." },
       { tipo: 'melhoria', texto: "Pendente: a conversa com o Lúmen e a leitura em voz alta não foram executadas em aparelho; o cartão nativo do convite não foi gerado em aparelho." },
-    ],
-  },
-  {
-    versao: 676, data: '2026-11-12', titulo: "Cantos da Liturgia passam a vir prontos, com vídeo e capa; o link da playlist e do repertório toca prévias de 30 s e só abre no aplicativo",
-    itens: [
-      { tipo: 'correcao', texto: "O \"Montar repertório\" e o \"Montar playlist\" da Liturgia (Missa litúrgica e Missa popular: acervo litúrgico, Hinário da CNBB, Cindy Ferrarezi e Músicas para Missa) salvavam cada canto apenas com a cifra; a playlist procurava só o vídeo. A maioria ficava sem capa e, aberta, sem música, sendo preciso escolher um vídeo manualmente. Cada canto passou a receber o mesmo preparo das músicas da Busca: o vídeo procurado pelo nome e pelo autor (no acervo e no Hinário, como canto litúrgico), a capa do vídeo ou a do álbum quando o autor é conhecido, o áudio oficial e a letra sincronizada, três cantos por vez, com o progresso no botão. O mesmo vale para o canto trocado no repertório e para o canto salvo sem vídeo ao ser aberto (no máximo uma vez por semana) ou ao abrir o repertório. Os cantos já salvos assim passam pela revisão automática. Em teste em navegador, com a busca do YouTube simulada, três cantos da Cindy Ferrarezi sem vídeo receberam o vídeo em 5 segundos ao abrir o repertório. O texto oficial da CNBB (leituras e salmo do dia) permanece como está." },
-      { tipo: 'novo', texto: "A prévia do link de uma playlist ou de um repertório passou a tocar o trecho de 30 segundos de cada música ao toque: o do Deezer e, sem ele, o do iTunes; sem os dois (caso de muitos cantos de missa), 30 segundos do próprio vídeo. Ao fim do trecho, a próxima música começa; a música sem trecho e sem vídeo é indicada como \"Prévia indisponível\". As capas ausentes são obtidas do Deezer ou do iTunes, completando também o mosaico do topo. O botão do rodapé passou a \"Ouvir completa no app\"." },
-      { tipo: 'melhoria', texto: "No navegador, os links compartilhados (de música, playlist e repertório) passaram a abrir sempre a prévia com o convite para o aplicativo, também para quem tem a conta na web; a música e a lista completas só abrem no aplicativo Android. Dentro do aplicativo, o comportamento é o mesmo de antes." },
-      { tipo: 'melhoria', texto: "Pendente: verificado em navegador, com o Deezer, o iTunes e a busca do YouTube simulados (o ambiente de teste não alcança esses serviços); não executado em aparelho." },
     ],
   },
 ];
