@@ -416,10 +416,18 @@ async function preencherLiturgia(pac, lit) {
 // Capa: celebração, grau (memória/festa/solenidade) e semana/ano
 async function preencherCapa(pac, capa) {
   if (!capa?.linhas?.length) return;
-  const s = pac.slides[0];
+  // a capa é o slide com a instrução "EXCLUIR..." em vermelho antes do 1º canto; no Advento o modelo
+  // traz antes dela a oração do acendimento da vela da Coroa, que fica como está
+  const instrDe = (doc) => formas(doc).find((sp) => /EXCLUIR/.test(textoDe(sp)) && paragrafos(sp).flatMap(runsDe).some(ehVermelho));
+  let s = pac.slides[0];
+  for (const x of pac.slides.slice(0, 5)) {
+    const d = await pac.abrir(x.caminho);
+    if (corpoDoCanto(d)) break;
+    if (instrDe(d)) { s = x; break; }
+  }
   const doc = await pac.abrir(s.caminho);
   const shapes = formas(doc);
-  const instr = shapes.find((sp) => /EXCLUIR/.test(textoDe(sp)) && paragrafos(sp).flatMap(runsDe).some(ehVermelho));
+  const instr = instrDe(doc);
   const alvo = shapes.find((sp) => sp !== instr && paragrafos(sp).some((p) => runsDe(p).some((r) => tamanhoDo(r) >= 36)));
   if (!alvo) return;
   const tb = primeiro(alvo, NS_P, 'txBody');

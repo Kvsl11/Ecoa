@@ -5,6 +5,13 @@
 // ao escrever uma nova, apague a mais antiga. A data é a do Brasil (horário de Brasília), não a do servidor.
 export const NOVIDADES = [
   {
+    versao: 685, data: '2026-12-20', titulo: "PowerPoint da missa: o modelo do Advento, com a oração do acendimento da vela antes da capa, passa a ser preenchido corretamente",
+    itens: [
+      { tipo: 'correcao', texto: "O modelo de PowerPoint do Advento passou a trazer, antes da capa, o slide \"Oração Acendimento da Vela (Coroa do Advento)\". O gerador tratava sempre o primeiro slide como capa: escrevia a celebração do dia sobre o texto da oração e mantinha na capa verdadeira o exemplo do modelo e a instrução \"EXCLUIR\" em vermelho. A capa passou a ser localizada pelo slide que contém essa instrução, entre os slides anteriores ao primeiro canto; a oração da Coroa permanece inalterada e os modelos sem esse slide continuam a ser preenchidos como antes." },
+      { tipo: 'melhoria', texto: "Verificado com o modelo do Advento enviado pelo grupo (573 slides): as sete partes de canto (Entrada, Coleta fraterna, Hino devocional, Oferendas, Comunhão, Aspersão e Saída), as leituras, o salmo, a aclamação, o evangelista e a capa foram preenchidos nos slides corretos, e foi incluído um teste automatizado para esse caso. Basta enviar o novo modelo em Ajustes → PowerPoint. Pendente: o arquivo gerado não foi aberto no PowerPoint nem no aparelho." },
+    ],
+  },
+  {
     versao: 684, data: '2026-12-07', titulo: "Com a tradução da letra ligada, a frase cantada no Tocando agora passa a ser exibida traduzida",
     itens: [
       { tipo: 'melhoria', texto: "Com a tradução da letra ligada, a frase cantada exibida acima do nome da música no Tocando agora (e enviada ao widget do Android) continuava no idioma original, enquanto no Spotify ela acompanha a tradução. A frase passou a ser exibida no idioma escolhido em Traduzir letra assim que a tradução fica pronta, inclusive no modo Cifra, em que a tradução não aparece na letra; ao desligar a tradução, ou quando a letra já está no idioma escolhido, volta a frase original." },
@@ -78,15 +85,6 @@ export const NOVIDADES = [
       { tipo: 'novo', texto: "A prévia do link de uma playlist ou de um repertório passou a tocar o trecho de 30 segundos de cada música ao toque: o do Deezer e, sem ele, o do iTunes; sem os dois (caso de muitos cantos de missa), 30 segundos do próprio vídeo. Ao fim do trecho, a próxima música começa; a música sem trecho e sem vídeo é indicada como \"Prévia indisponível\". As capas ausentes são obtidas do Deezer ou do iTunes, completando também o mosaico do topo. O botão do rodapé passou a \"Ouvir completa no app\"." },
       { tipo: 'melhoria', texto: "No navegador, os links compartilhados (de música, playlist e repertório) passaram a abrir sempre a prévia com o convite para o aplicativo, também para quem tem a conta na web; a música e a lista completas só abrem no aplicativo Android. Dentro do aplicativo, o comportamento é o mesmo de antes." },
       { tipo: 'melhoria', texto: "Pendente: verificado em navegador, com o Deezer, o iTunes e a busca do YouTube simulados (o ambiente de teste não alcança esses serviços); não executado em aparelho." },
-    ],
-  },
-  {
-    versao: 675, data: '2026-11-12', titulo: "Link compartilhado passa a levar ao aplicativo, e não à entrada pela web; playlist e repertório ganham o compartilhamento com cartão",
-    itens: [
-      { tipo: 'melhoria', texto: "Na prévia do link de uma música aberta no navegador, o botão \"Ouvir completa\" levava à entrada com a conta pela web. O botão passou a \"Ouvir no app\": no navegador do Android, abre o aplicativo instalado na música; sem o aplicativo, inicia o download do APK publicado no site do Ecoa no GitHub e exibe os passos (baixar, instalar e voltar para abrir o link no aplicativo, onde a pessoa entra com a conta). Nos navegadores internos de outros aplicativos, o mesmo, com a indicação de abrir o link no Chrome caso o download não comece. No iPhone e no computador, como o aplicativo é exclusivo do Android, é exibido o código QR do download para um celular Android. A entrada pela web deixou de ser oferecida no link." },
-      { tipo: 'novo', texto: "O compartilhamento de playlist e de repertório enviava apenas o texto com a lista. Passou a abrir a mesma folha do compartilhamento da música, com um cartão em formato vertical (1080 × 1920 px, salvo em 2160 × 3840 px): a capa da lista ou o mosaico das capas das primeiras músicas, o tipo, o nome, a quantidade de músicas com a duração ou a data, e as sete primeiras músicas com a capa, a parte da missa e o artista, seguidas de \"+ N músicas\". Há quatro cores e os destinos Copiar link, WhatsApp, Instagram, Telegram, Facebook, X, Copiar lista, Salvar imagem e Mais." },
-      { tipo: 'novo', texto: "O link enviado abre a prévia da lista: sem a conta, a capa, o nome, o resumo, as músicas e o botão \"Abrir no app\", com o mesmo caminho de download do aplicativo; com a conta, a lista na tela, com cada música abrindo ao toque e o botão \"Salvar na biblioteca\", que reúne as músicas já salvas e traz as demais pelo nome. O link leva até 60 músicas, comprimidas (60 músicas em menos de 1.200 caracteres), e o aplicativo Android passou a abrir os links ecoa://lista. Disponível mediante atualização do aplicativo." },
-      { tipo: 'melhoria', texto: "Pendente: verificado em navegador, em 390 px, em português, inglês e espanhol, nos perfis de Android e de iPhone, com o retorno pela página de reserva simulado; a abertura do aplicativo instalado pelo link e a instalação do APK não foram executadas em aparelho." },
     ],
   },
 ];
