@@ -9471,7 +9471,8 @@ async function importarRepertorioPdf(file) {
     if (x.onde.tipo === 'biblioteca') song = x.onde.song;
     else if (x.onde.tipo === 'acervo' && !x.m.comAcordes && /\[[A-G]/.test(x.onde.musica.chordpro || '')) {
       // (o PDF só com a letra e o acervo com a cifra: fica a do acervo, como no "Montar repertório")
-      song = db.songBySource(x.onde.musica.fonte) || db.saveSong({ content: x.onde.musica.chordpro, source: x.onde.musica.fonte, soNoRepertorio: true });
+      // (com o nome que está no PDF: o do acervo às vezes é escrito de outro jeito)
+      song = db.songBySource(x.onde.musica.fonte) || db.saveSong({ content: definirMeta(x.onde.musica.chordpro, 'title', x.m.titulo), source: x.onde.musica.fonte, soNoRepertorio: true });
     } else {
       // a do PDF (a versão do grupo, no tom dele), com o autor do acervo quando ela está lá (o vídeo certo vem por ele)
       let content = x.m.chordpro;
