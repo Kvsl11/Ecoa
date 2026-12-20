@@ -86,6 +86,29 @@ test('modelo: encontra a parte de canto e preenche cantos, liturgia e capa', asy
   assert.equal((ct.match(/slide\+xml/g) || []).length, 9);
 });
 
+test('modelo do Advento: a oração da Coroa antes da capa fica como está e a capa é preenchida', async () => {
+  const zip = await JSZip.loadAsync(await modelo());
+  // põe um slide de oração no começo (como no modelo do Advento)
+  const oracao = slide([forma(9, 1664340, 4000000, [run('Oração Acendimento da Vela', { sz: 3000 }), run('Bendito sejais, Deus da vida,', { sz: 4600 })])]);
+  zip.file('ppt/slides/slide7.xml', oracao);
+  zip.file('ppt/slides/_rels/slide7.xml.rels', await zip.file('ppt/slides/_rels/slide1.xml.rels').async('string'));
+  const ct = await zip.file('[Content_Types].xml').async('string');
+  zip.file('[Content_Types].xml', ct.replace('</Types>', '<Override PartName="/ppt/slides/slide7.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/></Types>'));
+  const rels = await zip.file('ppt/_rels/presentation.xml.rels').async('string');
+  zip.file('ppt/_rels/presentation.xml.rels', rels.replace('</Relationships>', '<Relationship Id="rId99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide7.xml"/></Relationships>'));
+  const pres = await zip.file('ppt/presentation.xml').async('string');
+  zip.file('ppt/presentation.xml', pres.replace('<p:sldIdLst>', '<p:sldIdLst><p:sldId id="300" r:id="rId99"/>'));
+  const arq = await zip.generateAsync({ type: 'uint8array' });
+  assert.deepEqual((await partesDoModelo(arq, deps)).map((p) => p.chave), ['entrada']);
+  const saida = await JSZip.loadAsync(await preencherModelo(arq, { capa: { linhas: ['4º Domingo do Advento', '(Ano A)'] } }, deps));
+  const s7 = await saida.file('ppt/slides/slide7.xml').async('string');
+  assert.match(s7, /Bendito sejais, Deus da vida,/);
+  assert.doesNotMatch(s7, /Advento/);
+  const capa = await saida.file('ppt/slides/slide1.xml').async('string');
+  assert.match(capa, /4º Domingo do Advento/);
+  assert.doesNotMatch(capa, /EXCLUIR|Bem-aventurada/);
+});
+
 test('PowerPoint simples: só a letra, na proporção escolhida', async () => {
   const { createRequire } = await import('node:module');
   const PptxGenJS = createRequire(import.meta.url)('pptxgenjs');
