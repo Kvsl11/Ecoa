@@ -4827,7 +4827,6 @@ const semLinhasDeAcordes = (sinc) => {
   const aplicarTraducao = () => {
     const caixa = $('.pl-linhas', el);
     if (!caixa) return;
-    caixa.querySelectorAll('.pl-tr, .pl-tr-aviso').forEach((x) => x.remove());
     const idioma = idiomaTraducao();
     el.classList.toggle('com-traducao', Boolean(idioma));
     // (no modo Cifra a tradução não aparece na letra, mas é buscada mesmo assim: a frase de cima vai traduzida)
@@ -4836,6 +4835,10 @@ const semLinhasDeAcordes = (sinc) => {
       const chave = chaveDaTraducao(linhasDaLetra, escolhido);
       if (traducao.chave !== chave) void carregarTraducao(linhasDaLetra, escolhido, chave);
     }
+    // (só depois de pedir a tradução: a já guardada no aparelho chega na hora, sem esperar, e o carregarTraducao chama
+    // o aplicarTraducao lá dentro, que já põe as traduções; tirando antes, esta chamada as punha de novo e cada frase
+    // ficava com a tradução duas vezes)
+    caixa.querySelectorAll('.pl-tr, .pl-tr-aviso').forEach((x) => x.remove());
     if (idioma && linhasDaLetra.length) {
       const chave = chaveDaTraducao(linhasDaLetra, idioma);
       caixa.querySelectorAll('p[data-k]').forEach((p) => {
