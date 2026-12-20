@@ -39,6 +39,9 @@ export function escolherIdioma(v) {
 export const IDIOMA = NO_NAVEGADOR ? idiomaEscolhido() || idiomaDe(DO_APARELHO) : 'pt';
 // o idioma para datas e números (o do aparelho, quando é o mesmo idioma do app; senão, o padrão do idioma)
 export const LOCALE = IDIOMA === 'pt' ? 'pt-BR' : String(DO_APARELHO).toLowerCase().startsWith(IDIOMA) ? DO_APARELHO : IDIOMA === 'es' ? 'es' : 'en-US';
+// o idioma das datas e das horas: sempre o dia antes do mês (20/12/2026) e a hora de 24 h, como no Brasil, em qualquer
+// idioma do app. Em inglês, o inglês britânico (o americano põe o mês antes do dia: 12/20/2026)
+export const LOCALE_DATA = IDIOMA === 'pt' ? 'pt-BR' : IDIOMA === 'es' ? 'es' : 'en-GB';
 
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TEM_LETRAS = /[A-Za-zÀ-ÿ]{2}/;

@@ -7,7 +7,7 @@ import { htmlMusica, htmlRepertorio, imprimir } from './pdf.js';
 import { apagarModelo, carregarJSZip, gerarPowerPoint, gerarPowerPointSimples, lerModelo, salvarModelo, sugerirCantos } from './powerpoint.js';
 import { COLECOES_LITURGICAS, parteFixa, PARTES_FIXAS, tempoDe, TEMPOS } from './lib/acervo.js';
 import { sugerirParaODia } from './lib/sugestoes-liturgicas.js';
-import { revisarRepertorio, NOME_PARTE } from './lib/revisor.js';
+import { revisarRepertorio, NOME_PARTE, partesDaMissa } from './lib/revisor.js';
 import { comPedal, destacarVoz, voltaDaSala, duracaoTotal, FUNDO, nomearVozes, notasDoAcorde, passoNoTempo, segundosPorSemibreve, volumesPeloNome } from './lib/ensaio.js';
 import {
   acordesDoTom as acordesDaArmadura, alterar, alturaPeloNome, CLAVES, COMPASSOS, deMusicXML, distribuirLetra, DURACOES, emCompassos, frequenciaDa, midiDa, moverGrau,
@@ -42,7 +42,7 @@ import { cromaDoAudio, tomQueCasa } from './lib/tom.js';
 import { escolherCifra, parecencaDaLetra } from './lib/cifras.js';
 import { juntarRegistros, mesesFechados, minutos, podar, recentesPorDia, registrar, resumoDoPeriodo, rotuloDoDia, rotuloDoPeriodo, segundosPorDia, semanaDe, somarDias } from './lib/estatisticas.js';
 import { trechoDoRefrao } from './lib/refrao.js';
-import { chaveDaParte } from './lib/missa.js';
+import { chaveDaParte, salmoChordPro, aclamacaoChordPro } from './lib/missa.js';
 import { chaveDoTexto, lerMusicasDoPdf } from './lib/importar-pdf.js';
 import { codigoQR } from './lib/qr.js';
 import { desenharCartaoDaLista, lerCodigoDaLista, linkDaLista, linkDaListaNoAplicativo, MUSICAS_NO_CARTAO, TAMANHO_DO_CARTAO_DA_LISTA, textoDaLista } from './lib/cartao-lista.js';
@@ -58,7 +58,7 @@ import { cifraNasLinhas } from './lib/cifra-sincronizada.js';
 import { prepararAcordes, tocarAcorde } from './lib/violao.js';
 import { usarBuscaNativa, lerJsonAberto, creditosDaWikipedia, nomesDoVideoDoArtista, audioDbDaMusica, audioDbDoArtista, generosDoArtista, audioDoVideo, buscarYoutube as buscarYoutubeNaWeb, ehImagemPadrao, legendasDoVideo, semCensura, cifraComoCantada, canalDoArtista, duracaoDoVideo, fotosDosVideos, cifraTextoParaChordPro, ehCifraClub, letraParaChordPro, letraSincronizada, repararCifraInvisivel, temposCorrigidos, tituloDoVideo, youtubeOEmbed } from './lib/web.js';
 import { emIngles, hashtagsDaMusica, numeroCurto } from './lib/hashtags.js';
-import { IDIOMA, LOCALE, t, traduzirArvore, iniciarTraducao, definirDados, idiomaEscolhido, escolherIdioma } from './lib/i18n.js';
+import { IDIOMA, LOCALE, LOCALE_DATA, t, traduzirArvore, iniciarTraducao, definirDados, idiomaEscolhido, escolherIdioma } from './lib/i18n.js';
 import { chaveDaTraducao, guardarTraducao, idiomasDaLista, nomeDoIdioma, traducaoDasLinhas, traducaoGuardada, traduzirFrases } from './lib/traducao.js';
 const noIdioma = t; // (o t() com outro nome, para as funções em que "t" já é outra coisa)
 import { buscarArtistasCifraClub, getArtistaCifraClub, getDiscografiaCifraClub, getTodasMusicasCifraClub, buscarCifraClub, buscarLetras, getCifraClub, getLetra, letraReserva, buscarCindy, carregarCantos, carregarHinario, diretorioJunior, getCanto, getLiturgiaDoDia, getMissa, getOracao, indiceMusicasParaMissa, indiceOracoes, liturgiaGuardada, missalDoDia, missaGuardada, prepararOffline } from './fonte.js';
@@ -1260,7 +1260,7 @@ async function download(name, text, type = 'text/plain') {
   return true;
 }
 
-const fmtData = (iso) => (!iso ? '' : IDIOMA === 'pt' || !/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' }));
+const fmtData = (iso) => (!iso ? '' : IDIOMA === 'pt' || !/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE_DATA, { day: '2-digit', month: '2-digit', year: 'numeric' }));
 // ---- o carregando do app todo (como no Spotify): o contorno do que vai aparecer, no lugar exato, com um brilho
 // passando — no lugar do círculo girando com um texto embaixo. O texto fica para o leitor de tela. Os tipos:
 //   lista (linhas com capa), linhas (só os <li>, para dentro de uma lista), grade (capas lado a lado), pagina (a capa
@@ -1291,7 +1291,7 @@ const somaDias = (iso, n) => {
 };
 const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const dataPorExtenso = (iso) => (!iso ? 'Escolher data' : IDIOMA === 'pt' ? `${DIAS_SEMANA[new Date(iso + 'T12:00:00').getDay()]}, ${fmtData(iso)}`
-  : new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }));
+  : new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE_DATA, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }));
 
 // Campo de data: botão com a data por extenso que abre o calendário do próprio app (o do aparelho é genérico
 // e mostra o formato do idioma do sistema). O valor fica num campo escondido com o id pedido.
@@ -1309,7 +1309,11 @@ function ligarCampoData(id, onChange) {
   });
 }
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+// o mês e as iniciais dos dias no idioma do app (antes ficavam em português também em inglês e em espanhol)
+const mesDoCalendario = (ano, mes) => { const t = new Date(ano, mes, 15).toLocaleDateString(LOCALE_DATA, { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1); };
+const inicialDoDia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE_DATA, { weekday: 'narrow' }).toUpperCase();
+// (20/12/2026 é domingo: as sete iniciais, de domingo a sábado)
+const INICIAIS_SEMANA = Array.from({ length: 7 }, (_, i) => inicialDoDia(`2026-12-${20 + i}`));
 // calendário do app: no celular sobe do rodapé; no tablet e no PC abre logo abaixo do campo
 function abrirCalendario(ancora, valor, aoEscolher) {
   document.querySelectorAll('.cal, .cal-fundo').forEach((el) => el.remove());
@@ -1333,8 +1337,8 @@ function abrirCalendario(ancora, valor, aoEscolher) {
     }
     const alca = cal.querySelector('.folha-cab'); // (a alça do celular fica, com o arrastar, ao trocar de mês)
     cal.innerHTML = `<div class="cal-topo"><button type="button" class="icon-btn" data-mes="-1" aria-label="Mês anterior">${icon('back', 20)}</button>
-        <b>${MESES[mes][0].toUpperCase() + MESES[mes].slice(1)} de ${ano}</b><button type="button" class="icon-btn" data-mes="1" aria-label="Próximo mês">${icon('next', 20)}</button></div>
-      <div class="cal-semana" aria-hidden="true">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x) => `<span>${x}</span>`).join('')}</div>
+        <b translate="no">${mesDoCalendario(ano, mes)}</b><button type="button" class="icon-btn" data-mes="1" aria-label="Próximo mês">${icon('next', 20)}</button></div>
+      <div class="cal-semana" aria-hidden="true" translate="no">${INICIAIS_SEMANA.map((x) => `<span>${x}</span>`).join('')}</div>
       <div class="cal-dias">${cels}</div>
       <div class="cal-rodape"><button type="button" class="btn ghost small" data-fechar>Cancelar</button><button type="button" class="btn small" data-dia="${hoje}">Hoje</button></div>`;
     if (alca) cal.prepend(alca);
@@ -1363,7 +1367,9 @@ function abrirCalendario(ancora, valor, aoEscolher) {
   document.addEventListener('keydown', tecla);
   window.addEventListener('hashchange', fechar);
   desenhar();
-  document.body.append(fundo, cal);
+  // (dentro de uma folha aberta, como a conferência do PDF, o calendário vai dentro dela: o que fica fora de um
+  // <dialog> aberto não aparece nem recebe toque)
+  (ancora.closest('dialog[open]') || document.body).append(fundo, cal);
   // no celular, a folha que sobe do rodapé, com a alça em cima (puxar para baixo fecha), como as outras
   if (matchMedia('(max-width: 699px)').matches) {
     cal.insertAdjacentHTML('afterbegin', '<div class="menu-cab folha-cab" aria-hidden="true"><span class="menu-alca"></span></div>');
@@ -1483,7 +1489,7 @@ function atualizarCapasOficiais(ids = null) {
     try { tentadas = JSON.parse(localStorage.getItem(CHAVE_SEM_CAPA) || '{}'); } catch { /* sem armazenamento */ }
     const semana = 7 * 864e5;
     let semLugar = false; // alguma capa nova sem a antiga na tela para trocar (ela não tinha carregado)
-    const fila = db.songs().filter((x) => (!ids || ids.includes(x.id)) && x.title && x.artist && capaProvisoria(x.cover) && !(tentadas[x.id] > Date.now() - semana));
+    const fila = db.songs().filter((x) => (!ids || ids.includes(x.id)) && x.title && x.artist && !x.capaDoVideo && capaProvisoria(x.cover) && !(tentadas[x.id] > Date.now() - semana));
     for (const x of fila) {
       if (!navigator.onLine) break;
       const u = await capaOficial(x.title, x.artist).catch(() => '');
@@ -2925,6 +2931,10 @@ const REVISOES = [
   // entravam só com a cifra: sem o vídeo, sem a capa e, abertos, sem música. Os que estão assim procuram o vídeo, a capa,
   // o áudio oficial e a letra sincronizada, como as músicas da Busca (completarCanto)
   { rev: 35, canto: true, quais: (s) => cantoParaCompletar(s) },
+  // v688: a letra sincronizada achada só pelo nome era às vezes de outra música com o mesmo nome (os cantos do PDF
+  // importado, sem o artista): ela aparecia no lugar da letra da música. As que estão assim são refeitas (a de outra
+  // música sai). A sincronizada à mão fica
+  { rev: 36, refazerLetra: true, quais: (s) => s.sincronia?.fonte === 'lrclib' && !letraCombina(s.content, s.sincronia.linhas) },
 ];
 // (o artista com dois nomes ligados por "&" ou " e ", que pode ser uma dupla)
 const temDupla = (s) => /\s&\s|\S&\S|\se\s/i.test(s?.artist || '');
@@ -3100,7 +3110,7 @@ async function revisarMusica(id, pendentes, chaves) {
     }
   }
   // a música sem a capa do álbum: procurada de novo (agora também nas bases de reserva). Sem achar, fica como está
-  if (quer('capaQueFalta') && s.title && s.artist && !s.capaEscolhida && capaProvisoria(s.cover)) {
+  if (quer('capaQueFalta') && s.title && s.artist && !s.capaEscolhida && !s.capaDoVideo && capaProvisoria(s.cover)) {
     if (!navigator.onLine) completa = false;
     else {
       const u = await noMaximo(capaOficial(s.title, s.artist), 45000, '');
@@ -3565,20 +3575,35 @@ const linhaVideo = (v, i, extra = '', { atual = false } = {}) => `
 // há, continua: ela é a gravação, e o vídeo novo vira o clipe dela (onde a música está nele pela diferença de duração,
 // até o casamento pelo som chegar). Nada se desenha de novo além da capa (antes a tela toda era refeita e piscava)
 const duracoesDaBusca = new Map(); // id do vídeo → segundos (dos vídeos que a escolha mostrou)
+// A capa automática (a do álbum achada pelo nome, a do vídeo de antes) era de outra gravação quando o vídeo ou a música
+// foi trocado por estar errado: ela ficava, no player e nas listas. Agora, com a troca à mão, a capa passa a ser a do
+// vídeo escolhido e não é mais trocada sozinha pela do álbum (capaDoVideo). A capa escolhida pela pessoa fica
+function capaDaEscolha(mud) {
+  if (mud.capaEscolhida) return;
+  if (mud.cover) mud.content = definirMeta(mud.content, 'cover', '');
+  mud.capaDoVideo = true;
+}
+function musicaViraOVideo(mud, id) {
+  mud.content = definirMeta(mud.content, 'youtube', `https://www.youtube.com/watch?v=${id}`);
+  mud.videoEscolhido = true;
+  delete mud.versoes;
+  delete mud.semClipe;
+}
 function trocarVideoDaMusica(song, url) {
   const s = db.song(song.id);
   if (!s) return null;
   const novo = url ? youtubeId(url) : '';
   const vs = versoesDe(s);
   const capaAntes = capa(s).match(/src="([^"]+)"/)?.[1] || '';
-  const mud = { ...s, content: definirMeta(s.content, 'youtube', url) };
+  const mud = { ...s, content: definirMeta(s.content, 'youtube', url), videoEscolhido: true };
+  capaDaEscolha(mud);
   if (s.audioProprio) mud.audioProprio = { ...s.audioProprio, pares: [[0, 0]], casadas: false };
   else if (vs && novo && vs.audio !== novo) {
     const dur = duracoesDaBusca.get(novo) || 0;
     mud.versoes = { video: novo, audio: vs.audio, duracao: vs.duracao, pares: dur ? paresPelaDuracao(dur, vs.duracao) : [[0, 0]] };
   } else delete mud.versoes;
   const salva = db.saveSong(mud);
-  player.trocouVideo(salva);
+  player.trocouVideo(salva, { capa: true });
   acertarVersoes(salva, null, { pedido: true });
   reatarSincronia(salva);
   // (a capa pelo quadro do vídeo, nas músicas sem capa: a nova, nas listas à vista)
@@ -3631,7 +3656,13 @@ function trocarAudioDaMusica(song, url) {
   const mud = { ...s };
   // A escolha no modo música altera apenas a faixa de áudio. O clipe original permanece intacto.
   if (novo) delete mud.audioProprio;
-  if (novo) {
+  capaDaEscolha(mud);
+  // o canto (da Liturgia, do PDF importado, sem artista) com o vídeo achado sozinho: esse "clipe" é só uma gravação,
+  // às vezes de outra música com o mesmo nome. A música escolhida à mão passa a ser também o vídeo, e a capa animada
+  // e os quadros vêm dela (antes ficavam os do vídeo errado). O clipe escolhido pela pessoa e o oficial de um artista ficam
+  const clipeDuvidoso = novo && !s.videoEscolhido && (!s.artist || s.soNoRepertorio || ehDaLiturgia(s));
+  if (clipeDuvidoso) musicaViraOVideo(mud, novo);
+  else if (novo) {
     mud.youtube = s.youtube || '';
     const durAudio = duracoesDaBusca.get(novo) || 0;
     const durVideo = duracoesDaBusca.get(s.youtube) || 0;
@@ -3647,8 +3678,8 @@ function trocarAudioDaMusica(song, url) {
   const salva = db.saveSong(mud);
   // A rotina atualiza o player somente se esta música estiver tocando. No modo vídeo,
   // o clipe não muda; no modo música, ele passa para a nova faixa de áudio.
-  player.trocouVideo(salva);
-  if (novo && salva.youtube) acertarVersoes(salva, null, { pedido: true });
+  player.trocouVideo(salva, { capa: true });
+  if (novo && salva.youtube && !clipeDuvidoso) acertarVersoes(salva, null, { pedido: true });
   reatarSincronia(salva);
   const capaDepois = capa(salva).match(/src="([^"]+)"/)?.[1] || '';
   if (capaAntes && capaDepois && capaAntes !== capaDepois) trocarCapaNaTela(capaAntes, capaDepois.replace(/&amp;/g, '&'));
@@ -4423,7 +4454,7 @@ const player = (() => {
     const a = atual;
     // (a música salva que já tem a capa do álbum fica com ela: o player não mostra outra)
     const salva = a?.songId && a.songId !== 'previa' && db.song(a.songId);
-    if (!a || a.capaOficial !== undefined || !(salva ? capaProvisoria(salva.cover) : capaTrocavel(a.capa)) || !a.titulo || !a.artista) return;
+    if (!a || a.capaOficial !== undefined || salva?.capaDoVideo || !(salva ? capaProvisoria(salva.cover) : capaTrocavel(a.capa)) || !a.titulo || !a.artista) return;
     a.capaOficial = '';
     capaOficial(a.titulo, a.artista).then((u) => {
       if (!u) return;
@@ -6284,10 +6315,12 @@ const semLinhasDeAcordes = (sinc) => {
     },
     // o vídeo da música tocando foi trocado ("Trocar o vídeo"): o novo toca na hora, no mesmo ponto da música. Com a
     // versão só música tocando (o modo música), ela continua (é a mesma gravação) e o novo passa a ser o clipe dela
-    trocouVideo(song) {
+    trocouVideo(song, { capa: novaCapa = false } = {}) {
       if (!atual || atual.songId !== song.id) return;
       const set = atual.setId ? db.set(atual.setId) : null;
       const item = itemDoPlayer(song, set, set ? atual.index : -1);
+      // (a capa da escolha: a do vídeo novo, no lugar da oficial achada para o de antes)
+      if (novaCapa) { atual = { ...atual, capa: item.capa, capaOficial: '' }; mini.dataset.conteudo = ''; }
       if (atual.semVideo) { if (item.youtube) api.tocar(item); return; }
       if (!item.youtube) { api.fechar(); return; }
       const era = atual.youtube;
@@ -7460,7 +7493,7 @@ const semLinhasDeAcordes = (sinc) => {
     if (iArt > 1) secoes.splice(1, 0, ...secoes.splice(iArt, 1));
     const problemas = secoes.flatMap((s) => s.itens.filter((i) => i.problema && i.estado === 'erro').map((i) => i.problema));
     const avisos = secoes.flatMap((s) => s.itens.filter((i) => i.problema && i.estado === 'aviso').map((i) => i.problema));
-    const cab = [`App ${APP_VERSAO} · ${new Date().toLocaleString(LOCALE)} · ${navigator.onLine ? 'com internet' : 'sem internet'}`,
+    const cab = [`App ${APP_VERSAO} · ${new Date().toLocaleString(LOCALE_DATA)} · ${navigator.onLine ? 'com internet' : 'sem internet'}`,
       `Música: ${atual?.titulo || '?'} — ${atual?.artista || '?'} (${atual?.songId || 'sem id'}${song ? '' : ', não encontrada'})`];
     const marca = { ok: '✓', aviso: '!', erro: '✗' };
     const texto = [...cab, ...secoes.flatMap((s) => ['', `[${s.titulo}]`, ...s.itens.map((i) => `${marca[i.estado] ? marca[i.estado] + ' ' : ''}${i.rotulo}: ${i.completo || i.valor}`)])].join('\n');
@@ -9345,6 +9378,11 @@ async function importFiles(files) {
 }
 $('#file-input').addEventListener('change', (e) => { void importFiles([...e.target.files]); e.target.value = ''; });
 const openImport = () => $('#file-input').click();
+// O seletor só de PDF. No app de Android, com o campo que aceita vários tipos (cifra, texto, backup, áudio e PDF), o
+// Android abre o seletor com o primeiro tipo da lista (texto); o Google Drive e o gerenciador de arquivos de alguns
+// aparelhos só olham esse tipo e deixam o PDF apagado, sem poder escolher. Aqui o único tipo é o PDF
+const abrirSeletorPdf = () => $('#pdf-input').click();
+$('#pdf-input').addEventListener('change', (e) => { void importFiles([...e.target.files]); e.target.value = ''; });
 
 // ---- Repertório de um PDF de outro app de cifras: o app lê o PDF (pdf.js, carregado só nessa hora), separa as músicas
 // (o título, o tom e a parte da missa de cada uma, a cifra ou só a letra, o refrão marcado ou o que se repete) e monta
@@ -9433,40 +9471,136 @@ async function importarRepertorioPdf(file) {
     if (x.onde.tipo === 'biblioteca') song = x.onde.song;
     else if (x.onde.tipo === 'acervo' && !x.m.comAcordes && /\[[A-G]/.test(x.onde.musica.chordpro || '')) {
       // (o PDF só com a letra e o acervo com a cifra: fica a do acervo, como no "Montar repertório")
-      song = db.songBySource(x.onde.musica.fonte) || db.saveSong({ content: x.onde.musica.chordpro, source: x.onde.musica.fonte, soNoRepertorio: true });
+      // (com o nome que está no PDF: o do acervo às vezes é escrito de outro jeito)
+      song = db.songBySource(x.onde.musica.fonte) || db.saveSong({ content: definirMeta(x.onde.musica.chordpro, 'title', x.m.titulo), source: x.onde.musica.fonte, soNoRepertorio: true });
     } else {
       // a do PDF (a versão do grupo, no tom dele), com o autor do acervo quando ela está lá (o vídeo certo vem por ele)
       let content = x.m.chordpro;
       if (x.onde.tipo === 'acervo' && x.onde.musica.autor) content = definirMeta(content, 'artist', x.onde.musica.autor);
       song = db.saveSong({ content, soNoRepertorio: true });
-      novas.push({ id: song.id, dica: x.onde.tipo === 'acervo' ? x.onde.musica.fonte : '', parte: chaveDaParte(x.m.parte || '') });
+      novas.push({ id: song.id, dica: x.onde.tipo === 'acervo' ? x.onde.musica.fonte : '', parte: chaveDaParte(x.parte || x.m.parte || '') });
     }
     items.push({ songId: song.id, label: x.parte });
   }
-  let nome = r.nome;
-  if (!r.nomeEditado) {
-    const lit = liturgiaGuardada(r.data) || await noMaximo(getLiturgiaDoDia(r.data), 8000, null).catch(() => null);
-    if (lit?.celebracao) nome = `Missa ${fmtData(r.data)} – ${lit.celebracao}`;
+  // as partes que faltavam, da liturgia do dia, cada uma no lugar dela na ordem da missa
+  const lugar = (rotulo) => ORDEM_DA_MISSA.indexOf(chaveDaParte(rotulo || ''));
+  for (const x of r.extras || []) {
+    const song = await musicaDaLiturgia(x, r.lit, r.data).catch(() => null);
+    if (!song) continue;
+    const ordem = ORDEM_DA_MISSA.indexOf(x.chave);
+    const depois = items.findIndex((it) => lugar(it.label) > ordem);
+    items.splice(depois < 0 ? items.length : depois, 0, { songId: song.id, label: x.nome });
   }
+  let nome = r.nome;
+  const lit = r.lit || liturgiaGuardada(r.data) || await noMaximo(getLiturgiaDoDia(r.data), 8000, null).catch(() => null);
+  if (!r.nomeEditado && lit?.celebracao) nome = `Missa ${fmtData(r.data)} – ${lit.celebracao}`;
   const set = db.saveSet({ name: nome, date: r.data, items });
   desenharLateral();
   toast(`Repertório criado com ${items.length} músicas`, 4000);
   location.hash = '#/repertorio/' + set.id;
   // (o vídeo e a capa das músicas novas, três por vez, sem segurar a tela; o salmo e a aclamação do PDF não têm um
   // vídeo certo para procurar)
-  const fila = novas.filter((x) => !['salmo', 'aclamacao'].includes(x.parte));
-  const trabalhar = async () => { while (fila.length) await videoDaImportada(fila.shift()).catch(() => null); };
-  void Promise.all([trabalhar(), trabalhar(), trabalhar()]);
+  // (a lista do repertório é desenhada de novo quando chegam: antes ela ficava com as capas de enfeite até sair e voltar)
+  const fila = novas.filter((x) => !['salmo', 'aclamacao'].includes(x.parte)).map((x) => ({ ...x, tempo: `${lit?.tempo || ''} ${lit?.celebracao || ''}` }));
+  let achou = 0;
+  const redesenhar = () => { if (achou && location.hash === '#/repertorio/' + set.id && !document.activeElement?.matches?.('input, textarea')) viewSet(set.id); achou = 0; };
+  const trabalhar = async () => { while (fila.length) { if (await videoDaImportada(fila.shift()).catch(() => null)) achou++; if (achou >= 3) redesenhar(); } };
+  void Promise.all([trabalhar(), trabalhar(), trabalhar()]).then(redesenhar);
 }
-async function videoDaImportada({ id, dica }) {
+// O vídeo do canto do PDF sem o acervo (sem o autor): antes era o primeiro da busca pelo nome, e vinha às vezes outra
+// música ("Te Deum"), ou a do mesmo nome de outro tempo (uma "Senhor, Rei da Paz" de Natal no Advento). Agora são duas
+// buscas — o nome como canto católico e o nome com o começo da letra (a letra costuma estar na descrição do vídeo) —,
+// e só vale o vídeo com o nome do canto no título. Sobe o que aparece nas duas buscas e o que tem o nome da parte da
+// missa; desce o de outro tempo litúrgico, a versão instrumental, o karaokê e o playback. Sem nenhum assim, fica sem vídeo
+const TEMPOS_DO_ANO = { advento: /\badvento\b/, natal: /\bnatal(ino|ina)?\b/, quaresma: /\b(quaresma|cinzas|paixao)\b/, pascoa: /\b(pascoa|pascal|ressurreicao)\b/ };
+async function videoDoCanto(song, { parte = '', tempo = '' } = {}) {
+  const titulo = tituloLimpo(song.title || '');
+  if (!palavrasDoTitulo(titulo).length) return null;
+  const versos = (() => { try { return linhasDaLetra(song.content || ''); } catch { return []; } })();
+  // (o começo da letra sem o verso que repete o nome: "Te deum laudamus" não diz nada além do nome)
+  const nomeN = normalizar(titulo);
+  const comeco = versos.map(normalizar).filter((l) => l && !l.includes(nomeN) && !nomeN.includes(l)).join(' ').split(' ').slice(0, 8).join(' ');
+  const [porNome, porLetra] = await Promise.all([
+    buscarYoutube(`${titulo} ${song.artist || ''} canto católico`.replace(/\s+/g, ' ')).catch(() => []),
+    comeco ? buscarYoutube(`${titulo} ${comeco}`).catch(() => []) : Promise.resolve([]),
+  ]);
+  const naLetra = new Set((porLetra || []).map((v) => v.id));
+  const t = normalizar(tempo);
+  const tempoDoDia = Object.keys(TEMPOS_DO_ANO).find((k) => TEMPOS_DO_ANO[k].test(t)) || '';
+  const nomeDaParte = normalizar(NOME_DA_PARTE[parte] || '');
+  const vistos = new Set();
+  const nota = (v, i) => {
+    const vt = normalizar(`${v.titulo || ''}`);
+    let n = notaDoVideo(v, titulo) - i * 0.05;
+    if (naLetra.has(v.id)) n += 4;
+    if (nomeDaParte && vt.includes(nomeDaParte)) n += 1;
+    const outro = Object.keys(TEMPOS_DO_ANO).find((k) => k !== tempoDoDia && TEMPOS_DO_ANO[k].test(vt) && !TEMPOS_DO_ANO[k].test(normalizar(titulo)));
+    if (tempoDoDia && outro) n -= 3;
+    if (/\b(playback|karaoke|instrumental|vs|aprenda|como tocar|no violao|tutorial|aula|cifra|chant|gregorian|gregoriano)\b/.test(vt)) n -= 4;
+    return n;
+  };
+  const lista = [...(porLetra || []), ...(porNome || [])].filter((v) => {
+    if (!v?.id || vistos.has(v.id)) return false;
+    vistos.add(v.id);
+    return videoCombina(tituloCruDoVideo(v.titulo), titulo);
+  });
+  return lista.map((v, i) => ({ v, n: nota(v, i) })).sort((a, b) => b.n - a.n)[0]?.v || null;
+}
+async function videoDaImportada({ id, dica, parte, tempo }) {
   let x = db.song(id);
   if (!x || x.youtube || !navigator.onLine) return;
-  const v = await noMaximo(videoDaMusica(x.title, x.artist, dica || x.source), 20000, null).catch(() => null);
+  const v = await noMaximo(dica ? videoDaMusica(x.title, x.artist, dica) : videoDoCanto(x, { parte, tempo }), 20000, null).catch(() => null);
   x = db.song(id);
   if (!x || x.youtube) return;
   if (!v?.url) { db.updateSong(id, { videoProcuradoEm: Date.now() }); return; }
   db.saveSong({ ...x, content: definirMeta(x.content, 'youtube', v.url), videoProcuradoEm: Date.now() });
   void prepararMusicaAoAbrir(db.song(id)).catch(() => null);
+  return true;
+}
+// As partes da missa do dia que o PDF não traz (o salmo, a aclamação, o Santo, o Cordeiro, o Glória quando ele é
+// cantado…): o canto do acervo e do Hinário que combina com o dia, como na Missa litúrgica; o salmo do acervo só quando
+// é o do dia (o refrão na letra) e, sem ele, o texto oficial da CNBB, como a aclamação. A parte sem canto para o dia fica
+// de fora. Devolve [{ chave, nome, titulo, fonte, de, usar }]
+// (o Santo, o Cordeiro e o Glória do acervo com a letra em português: a peça em latim ou só de órgão, "agnus dei XVII
+// organ", fica de fora)
+const PALAVRA_DA_PARTE = { santo: /\bsanto\b/, cordeiro: /\bcordeiro\b/, gloria: /\bgloria\b/ };
+const cantadoEmPortugues = (m, k) => !PALAVRA_DA_PARTE[k] || (PALAVRA_DA_PARTE[k].test(normalizar(String(m.chordpro || '').replace(/\{[^}]*\}/g, ' ').replace(/\[[^\]]*\]/g, ''))) && !/\b(organ|orgao|latim|gregoriano|agnus|sanctus)\b/.test(normalizar(m.titulo || '')));
+async function completarPelaLiturgia(lit, data, presentes) {
+  if (!lit) return [];
+  const faltam = partesDaMissa(lit).filter((k) => !presentes.has(k));
+  if (!faltam.length) return [];
+  const [ac, cadernos] = await Promise.all([acervoClassificado().catch(() => null), carregarHinario().catch(() => [])]);
+  const m0 = lit.missas?.[0] || {};
+  const sug = ac?.musicas?.length ? sugerirParaODia(ac.musicas, lit, { caderno: cadernoDoDia(cadernos, lit, data)?.caderno.id, textos: { salmo: m0.salmo?.refrao, aclamacao: m0.aclamacao?.versiculo } }) : {};
+  const quaresma = /quaresma|cinzas|ramos|paixao|semana santa/.test(normalizar(`${lit.tempo || ''} ${lit.celebracao || ''}`));
+  const doDia = (m) => {
+    const ps = normalizar(m0.salmo?.refrao || '').split(' ').filter((p) => p.length >= 4);
+    const letra = normalizar(m.chordpro || '');
+    return ps.length > 0 && ps.filter((p) => letra.includes(p)).length / ps.length >= 0.6;
+  };
+  const out = [];
+  for (const k of faltam) {
+    // (o canto cujo nome é de outra parte — uma "Antífona de comunhão" entre os do Cordeiro — fica de fora)
+    let m = (sug[k] || []).map((x) => x.musica).find((x) => !(quaresma && /\baleluia\b/i.test(x.chordpro || '')) && [null, k].includes(chaveDaParte(x.titulo || '')) && cantadoEmPortugues(x, k));
+    if (k === 'salmo' && m && !doDia(m)) m = null;
+    const nome = NOME_DA_PARTE[k] || k;
+    if (m) out.push({ chave: k, nome, titulo: m.titulo, fonte: m.fonte, de: m.fonte.startsWith('hinario:') ? 'Hinário CNBB' : 'Acervo', usar: true });
+    else if (k === 'salmo' && m0.salmo?.refrao) out.push({ chave: k, nome, titulo: `Salmo — ${m0.salmo.refrao}`, fonte: 'cnbb', de: 'Texto oficial da CNBB', usar: true });
+    else if (k === 'aclamacao' && m0.aclamacao?.versiculo) out.push({ chave: k, nome, titulo: `Aclamação — ${String(m0.aclamacao.versiculo).split('\n')[0].slice(0, 60)}`, fonte: 'cnbb', de: 'Texto oficial da CNBB', usar: true });
+  }
+  return out;
+}
+// a música de uma parte completada pela liturgia
+async function musicaDaLiturgia(x, lit, data) {
+  const m0 = lit.missas?.[0] || {};
+  if (x.fonte === 'cnbb') {
+    const source = `cnbb:${data}:${x.chave}`;
+    const content = x.chave === 'salmo' ? salmoChordPro(m0.salmo, lit) : aclamacaoChordPro(m0.aclamacao, lit);
+    return db.songBySource(source) || db.saveSong({ content, source, soNoRepertorio: true });
+  }
+  const m = (await acervoClassificado()).musicas.find((y) => y.fonte === x.fonte);
+  if (!m) return null;
+  return db.songBySource(m.fonte) || db.saveSong({ content: m.chordpro, source: m.fonte, soNoRepertorio: true });
 }
 // a conferência antes de criar: o nome e a data do repertório e, de cada música, a parte (dá para trocar), de onde
 // ela vem e se entra
@@ -9480,16 +9614,51 @@ function conferirImportacaoPdf(itens) {
       <button class="chip imp-pdf-parte" data-parte="${i}" aria-label="Parte da missa"><span${x.parte && !PARTES_MISSA.includes(x.parte) ? ' translate="no"' : ''}>${esc(x.parte || 'Sem parte')}</span>${icon('edit', 13)}</button></div></li>`;
   return openDialog(`<h3>Repertório do PDF</h3>
     <p class="muted">${itens.length === 1 ? '1 música encontrada no PDF.' : `${itens.length} músicas encontradas no PDF.`} Confira a parte de cada uma antes de criar o repertório.</p>
-    <div class="imp-pdf-campos"><label>Nome<input class="input" id="imp-nome" value="${esc(nome0)}"></label><label>Data<input class="input" type="date" id="imp-data" value="${data0}"></label></div>
+    <div class="imp-pdf-campos"><label>Nome<input class="input" id="imp-nome" value="${esc(nome0)}"></label><label>Data${campoData('imp-data', data0, 'Data do repertório')}</label></div>
     <ol class="imp-pdf-lista">${itens.map(linha).join('')}</ol>
+    <div class="imp-pdf-extra" id="imp-extra"></div>
     <div class="acts"><button class="btn ghost" data-no>Cancelar</button><button class="btn primary" data-ok>${icon('check', 16)} Criar repertório</button></div>`,
   (dlg, done) => {
     const nome = $('#imp-nome', dlg);
     const data = $('#imp-data', dlg);
     let editado = false;
     nome.addEventListener('input', () => { editado = true; });
-    data.addEventListener('change', () => { if (!editado && data.value) nome.value = `Missa ${fmtData(data.value)}`; });
-    const redesenhar = (i) => { const li = $(`[data-i="${i}"]`, dlg); li.outerHTML = linha(itens[i], i); };
+    // a liturgia da data: o nome da celebração no nome do repertório ("Missa 20/12/2026 – 4º Domingo do Advento") e as
+    // partes que faltam no PDF, completadas por ela
+    let lit = null;
+    let extras = [];
+    let vez = 0;
+    const caixa = $('#imp-extra', dlg);
+    const linhaExtra = (x, i) => `<li class="imp-pdf-item${x.usar ? '' : ' fora'}" data-e="${i}">
+      <button class="imp-pdf-usar" data-usar-extra="${i}" role="checkbox" aria-checked="${x.usar}" aria-label="Incluir no repertório">${icon(x.usar ? 'check' : 'plus', 16)}</button>
+      <div class="imp-pdf-info"><b translate="no">${esc(x.titulo)}</b><small><span>${esc(x.de)}</span></small><span class="chip imp-pdf-parte so-rotulo"><span>${esc(x.nome)}</span></span></div></li>`;
+    const desenharExtras = () => {
+      caixa.innerHTML = extras.length ? `<h4>Da liturgia do dia</h4><p class="muted">Partes que o PDF não traz, com o canto do acervo para o dia.</p><ol class="imp-pdf-lista">${extras.map(linhaExtra).join('')}</ol>` : '';
+    };
+    const presentes = () => new Set(itens.filter((x) => x.usar).map((x) => chaveDaParte(x.parte || '')).filter(Boolean));
+    const atualizar = async () => {
+      const minha = ++vez;
+      const v = data.value || data0;
+      caixa.innerHTML = `<p class="muted imp-pdf-carregando"><span class="spin"></span><span>Procurando na liturgia do dia…</span></p>`;
+      lit = liturgiaGuardada(v) || await noMaximo(getLiturgiaDoDia(v), 8000, null).catch(() => null);
+      if (minha !== vez) return;
+      if (!editado) nome.value = lit?.celebracao ? `Missa ${fmtData(v)} – ${lit.celebracao}` : `Missa ${fmtData(v)}`;
+      const antes = new Map(extras.map((x) => [x.chave, x.usar]));
+      const novos = await completarPelaLiturgia(lit, v, presentes()).catch(() => []);
+      if (minha !== vez) return;
+      extras = novos.map((x) => (antes.has(x.chave) ? { ...x, usar: antes.get(x.chave) } : x));
+      desenharExtras();
+    };
+    void atualizar();
+    ligarCampoData('imp-data', (v) => { if (!editado && v) nome.value = `Missa ${fmtData(v)}`; void atualizar(); });
+    caixa.addEventListener('click', (e) => {
+      const u = e.target.closest('[data-usar-extra]');
+      if (!u) return;
+      const i = Number(u.dataset.usarExtra);
+      extras[i].usar = !extras[i].usar;
+      $(`[data-e="${i}"]`, caixa).outerHTML = linhaExtra(extras[i], i);
+    });
+    const redesenhar = (i) => { const li = $(`[data-i="${i}"]`, dlg); li.outerHTML = linha(itens[i], i); void atualizar(); };
     $('.imp-pdf-lista', dlg).addEventListener('click', async (e) => {
       const u = e.target.closest('[data-usar]');
       if (u) { const i = Number(u.dataset.usar); itens[i].usar = !itens[i].usar; redesenhar(i); return; }
@@ -9503,7 +9672,7 @@ function conferirImportacaoPdf(itens) {
     $('[data-no]', dlg).onclick = () => done(null);
     $('[data-ok]', dlg).onclick = () => {
       if (!itens.some((x) => x.usar)) { toast('Escolha ao menos uma música'); return; }
-      done({ nome: nome.value.trim() || nome0, nomeEditado: editado && Boolean(nome.value.trim()), data: data.value || data0 });
+      done({ nome: nome.value.trim() || nome0, nomeEditado: editado && Boolean(nome.value.trim()), data: data.value || data0, lit, extras: extras.filter((x) => x.usar) });
     };
   });
 }
@@ -13876,12 +14045,14 @@ async function criarNaBiblioteca() {
     { valor: 'repertorio', rotulo: 'Repertório', sub: 'Para cantar: as cifras e as letras na ordem da missa', ic: 'list' },
     { valor: 'playlist', rotulo: 'Playlist', sub: 'Para ouvir: as músicas tocam uma atrás da outra', ic: 'disc' },
     { valor: 'musica', rotulo: 'Música', sub: 'Escreva uma cifra do zero', ic: 'edit' },
-    { valor: 'importar', rotulo: 'Importar arquivos', sub: 'ChordPro, PDF, texto ou um backup', ic: 'upload' },
+    { valor: 'importar-pdf', rotulo: 'Repertório em PDF', sub: 'O PDF exportado por outro app de cifras', ic: 'upload' },
+    { valor: 'importar', rotulo: 'Importar arquivos', sub: 'ChordPro, texto, áudio ou um backup', ic: 'upload' },
   ] });
   if (v === 'repertorio') novoRepertorio();
   if (v === 'playlist') novoRepertorio('playlist');
   if (v === 'musica') location.hash = '#/editar/novo';
   if (v === 'importar') openImport();
+  if (v === 'importar-pdf') abrirSeletorPdf();
 }
 
 function viewEstante(filtro = 'tudo', { selecionando = false, marcados = new Set() } = {}) {
@@ -17416,7 +17587,7 @@ function viewSong(id, ctx = {}) {
     ['Ano', metaR.year],
     ['Tom original', tomBase],
     [/letras\.mus\.br|lrclib|vagalume/.test(song.source || '') ? 'Fonte da letra' : /cifraclub/.test(song.source || '') ? 'Fonte da cifra' : 'Fonte', fonte && song.source ? `<a href="${esc(song.source)}" target="_blank" rel="noopener">${esc(fonte)}</a>` : esc(fonte), true],
-    ['Na biblioteca desde', !isPreview && song.createdAt ? new Date(song.createdAt).toLocaleDateString(LOCALE) : ''],
+    ['Na biblioteca desde', !isPreview && song.createdAt ? new Date(song.createdAt).toLocaleDateString(LOCALE_DATA) : ''],
   ].filter(([, v]) => v);
   // a página do artista (do Cifra Club) quando a cifra veio de lá: o "Seguir" do Spotify vira "Ver artista"
   const slugArtista = /cifraclub\.com\.br\/([^/?#]+)/.exec(song.source || '')?.[1];
@@ -18401,7 +18572,7 @@ function viewEditor(id, setId) {
   try {
     const r = JSON.parse(localStorage.getItem(chaveRascunho) || 'null');
     if (r?.content && r.content !== inicial) {
-      const quando = new Date(r.t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const quando = new Date(r.t).toLocaleString(LOCALE_DATA, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       const box = $('#ed-rascunho');
       box.hidden = false;
       box.innerHTML = `${icon('info', 18)}<span><b>Você tem um rascunho não salvo</b><small>De ${quando}. Quer continuar de onde parou?</small></span>
@@ -19401,6 +19572,14 @@ function viewSet(id, { selecionando = false, marcados = new Set() } = {}) {
   }
 }
 
+// os erros e as atenções da revisão, resumidos numa marca curta: igual enquanto os avisos forem os mesmos
+function assinaturaDosAvisos(avisos) {
+  const txt = avisos.filter((a) => a.nivel === 'erro' || a.nivel === 'atencao').map((a) => `${a.nivel}|${a.parte || ''}|${a.i ?? ''}|${a.texto}`).join('\n');
+  if (!txt) return '';
+  let h = 5381;
+  for (let i = 0; i < txt.length; i++) h = ((h * 33) ^ txt.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
 // Revisão litúrgica do repertório (js/lib/revisor.js): a liturgia da data do repertório contra os cantos escolhidos
 async function revisarSet(set) {
   const box = $('#revisao');
@@ -19442,7 +19621,7 @@ async function revisarSet(set) {
   const doAcervo = (src) => /^(acervo|hinario|cnbb):/.test(src || '');
   let popular = null;
   if (avisos.some((a) => a.acao === 'trocar' && a.parte && !doAcervo(itens[a.i]?.source))) {
-    popular = await getMissa(set.date).catch(() => null);
+    popular = await noMaximo(getMissa(set.date), 12000, null).catch(() => null);
     if (!box.isConnected) return;
   }
   const quaresma = /quaresma|cinzas|ramos|paixao|semana santa/.test(normalizar(`${lit.tempo || ''} ${lit.celebracao || ''}`));
@@ -19480,16 +19659,33 @@ async function revisarSet(set) {
   const contas = avisos.length
     ? ['erro', 'atencao', 'info'].filter(n).map((nv) => `<span class="rev-n ${nv}">${icon(ic[nv], 12)}${n(nv)} ${rotulo[nv][n(nv) > 1 ? 1 : 0]}</span>`).join('')
     : `<span class="rev-n ok">${icon('check', 12)}Tudo certo com a liturgia</span>`;
-  const estado = n('erro') ? 'com-erro' : n('atencao') ? 'com-atencao' : avisos.length ? 'com-info' : 'ok';
+  // "Manter assim": a pessoa viu os erros e as atenções e decidiu manter o repertório como está. A revisão fica fechada,
+  // como conferida, enquanto os avisos forem os mesmos (mudou uma música, a parte ou a data: ela volta a abrir)
+  const assinatura = assinaturaDosAvisos(avisos);
+  const mantida = Boolean(assinatura) && set.revisaoMantida === assinatura;
+  const estado = mantida ? 'ok mantida' : n('erro') ? 'com-erro' : n('atencao') ? 'com-atencao' : avisos.length ? 'com-info' : 'ok';
   const cor = corLiturgica(lit);
   const dot = cor.cor ? `<span class="dot" style="background:${cor.cor === 'branco' ? '#fff' : CORES[cor.cor] || 'currentColor'}" title="Cor ${esc(cor.nome)}"></span>` : '';
   const etiqueta = { erro: 'Erro', atencao: 'Atenção', info: 'Observação' };
-  box.innerHTML = `<details class="revisao ${estado}" ${n('erro') || n('atencao') ? 'open' : ''}>
-    <summary><span class="rev-selo">${icon(n('erro') ? 'x' : n('atencao') ? 'alerta' : 'check', 18)}</span>
-      <span class="rev-tit"><b>Revisão litúrgica</b><small>${dot}${esc(lit.celebracao || '')}</small><span class="rev-contas">${contas}</span></span>${avisos.length ? icon('down', 18) : ''}</summary>
+  const manter = assinatura ? `<div class="rev-manter">${mantida
+    ? `<button class="btn small ghost" data-manter="0">${icon('refresh', 14)} Voltar a mostrar os avisos</button>`
+    : `<button class="btn small" data-manter="1">${icon('check', 14)} Manter assim</button><small class="muted">Os avisos deixam de aparecer até o repertório mudar.</small>`}</div>` : '';
+  box.innerHTML = `<details class="revisao ${estado}" ${!mantida && (n('erro') || n('atencao')) ? 'open' : ''}>
+    <summary><span class="rev-selo">${icon(mantida ? 'check' : n('erro') ? 'x' : n('atencao') ? 'alerta' : 'check', 18)}</span>
+      <span class="rev-tit"><b>Revisão litúrgica</b><small>${dot}${esc(lit.celebracao || '')}</small><span class="rev-contas">${mantida ? `<span class="rev-n ok">${icon('check', 12)}Mantido por você</span>` : contas}</span></span>${avisos.length ? icon('down', 18) : ''}</summary>
     ${avisos.length ? `<ul>${avisos.map((a, k) => `<li class="${a.nivel}"><div class="rev-aviso" ${a.i !== undefined ? `data-ir="${a.i}"` : ''}><span class="rev-ic">${icon(ic[a.nivel], 14)}</span>
-      <span class="rev-txt"><span class="rev-tag">${etiqueta[a.nivel]}${a.parte && NOME_PARTE[a.parte] ? `<i>${esc(NOME_PARTE[a.parte])}</i>` : ''}</span>${esc(a.texto)}</span></div>${sugestoesHTML(a, k)}</li>`).join('')}</ul>`
+      <span class="rev-txt"><span class="rev-tag">${etiqueta[a.nivel]}${a.parte && NOME_PARTE[a.parte] ? `<i>${esc(NOME_PARTE[a.parte])}</i>` : ''}</span>${esc(a.texto)}</span></div>${sugestoesHTML(a, k)}</li>`).join('')}</ul>${manter}`
     : ''}</details>`;
+  box.querySelector('[data-manter]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const atual = db.set(set.id);
+    if (!atual) return;
+    const sim = e.currentTarget.dataset.manter === '1';
+    const salvo = db.saveSet({ ...atual, revisaoMantida: sim ? assinatura : undefined });
+    if (!sim) delete salvo.revisaoMantida;
+    toast(sim ? 'Repertório mantido assim' : 'Os avisos voltaram a aparecer');
+    void revisarSet(salvo);
+  });
   if (!avisos.length) $('summary', box).addEventListener('click', (e) => e.preventDefault());
   // trocar a música do aviso por uma sugestão (a parte da missa continua a mesma) ou tirá-la do repertório
   box.querySelectorAll('[data-trocar], [data-ver-sug]').forEach((b) => b.addEventListener('click', async (e) => {
@@ -20037,7 +20233,7 @@ function completarCanto(id, { limite = 20000 } = {}) {
     // conhecido — senão fica a do vídeo, que já aparece)
     void prepararMusicaAoAbrir(db.song(id)).catch(() => null);
     x = db.song(id);
-    if (x?.artist && confiavelNaLiturgia(x.artist) && !x.capaEscolhida && capaProvisoria(x.cover)) {
+    if (x?.artist && confiavelNaLiturgia(x.artist) && !x.capaEscolhida && !x.capaDoVideo && capaProvisoria(x.cover)) {
       void noMaximo(capaOficial(x.title, x.artist), 30000, '').then((u) => { const y = db.song(id); if (u && y && !y.capaEscolhida && capaProvisoria(y.cover)) trocarCapaDaMusica(y, u); }).catch(() => {});
     }
     return true;
@@ -22150,7 +22346,7 @@ function viewServidorIA() {
   let conferindo = false;
   const marcarQuando = (ligado) => {
     const q = $('#sv-quando');
-    if (q) q.textContent = `Ao vivo · conferido às ${new Date().toLocaleTimeString(LOCALE)}${ligado ? '' : ' · esperando o Codespace ligar'}`;
+    if (q) q.textContent = `Ao vivo · conferido às ${new Date().toLocaleTimeString(LOCALE_DATA)}${ligado ? '' : ' · esperando o Codespace ligar'}`;
   };
   const verificar = async ({ silencioso = false } = {}) => {
     const st = $('#sv-status');
@@ -22302,7 +22498,7 @@ function viewConectarYoutube() {
       </ol></details>
     <p class="muted cy-nota">${icon('lock', 14)} O arquivo vai só para o servidor do Ecoa, que o usa para baixar o áudio.</p></div>`;
   const texto = $('#cy-texto');
-  const quando = (t) => new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
+  const quando = (t) => new Date(t).toLocaleString(LOCALE_DATA, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
   const enviar = $('#cy-enviar');
   const mostrarEnvio = (sim) => { enviar.hidden = !sim; $('#cy-trocar').textContent = sim ? 'Cancelar' : 'Trocar'; };
   // o cartão do estado: conectado (com o arquivo e quando foi enviado), não conectado ou o erro do servidor
@@ -22460,7 +22656,7 @@ async function sincronizarMusica(song, { noVideo = '', audioPromise = null } = {
       const durArq = Number(song.audioProprio.duracao) || 0;
       let lrc = await letraSincronizada({ titulo, artista, duracao: durArq }, undefined, OPÇÕES_LRCLIB_RÁPIDAS);
       if (lrc?.ajustar) lrc = await letraSincronizada({ titulo, artista, duracao: durArq }, undefined, { ...OPÇÕES_LRCLIB_RÁPIDAS, preferirDuracao: true }).catch(() => null);
-      if (!lrc?.tempos?.length || lrc.ajustar) return 'nada';
+      if (!lrc?.tempos?.length || lrc.ajustar || !letraCombina(song.content, lrc.linhas)) return 'nada';
       guardarSincronia(alvo(), { video: ARQ + song.id, linhas: lrc.linhas, tempos: lrc.tempos, fonte: 'lrclib', ...(lrc.duracao ? { duracao: lrc.duracao } : {}) });
       return 'ok';
     }
@@ -22469,9 +22665,18 @@ async function sincronizarMusica(song, { noVideo = '', audioPromise = null } = {
     // 1. o LRCLIB, já (com a duração do áudio oficial, se ele já é conhecido, só para desempatar)
     const durAudioSabida = vs?.audio && !ehArquivo(vs.audio) ? Number(vs.duracao) || 0 : 0;
     const lrc = await letraSincronizadaJa(song.title, artista, durAudioSabida);
+    // (a letra de outra música com o mesmo nome: não vale, e a que ficou guardada dela sai)
+    const deOutra = Boolean(lrc?.linhas?.length) && !letraCombina(song.content, lrc.linhas);
+    if (deOutra) {
+      const s0 = alvo();
+      if (s0?.sincronia?.fonte === 'lrclib' && !letraCombina(s0.content, s0.sincronia.linhas)) {
+        if (s0.id === 'previa') delete s0.sincronia; else db.updateSong(s0.id, { sincronia: undefined });
+        player.atualizar({});
+      }
+    }
     // (nem o LRCLIB nem a NetEase têm a letra que acompanha — muitas músicas católicas e brasileiras, que o Spotify tem
     // pelo Musixmatch, fechado —: o servidor da IA encaixa a letra da cifra na voz do vídeo, em segundo plano)
-    if (!lrc?.linhas?.length || !lrc?.tempos?.length) {
+    if (deOutra || !lrc?.linhas?.length || !lrc?.tempos?.length) {
       // Primeiro tenta o Gemini no APK, usando a letra que veio da busca; se não estiver disponível, mantém o alinhador do servidor.
       void sincronizarPeloGemini(song).then((ok) => { if (!ok) void sincronizarPeloServidor(song); }).catch(() => { void sincronizarPeloServidor(song); });
       return 'nada';
@@ -22571,7 +22776,7 @@ async function melhorarSincronia(song, previaOriginal, { lrc, descoberta, titulo
     const doClipe = await letraSincronizada({ titulo, artista, duracao: durClipe }, undefined, { ...OPÇÕES_LRCLIB_RÁPIDAS, preferirDuracao: true }).catch(() => null);
     s = agora();
     if (!s || exata(s) || versoesDe(s)?.audio) return;
-    if (doClipe?.tempos?.length && !doClipe.ajustar) guardarSincronia(s, { video: s.youtube, linhas: doClipe.linhas, tempos: doClipe.tempos, fonte: 'lrclib', ...(doClipe.duracao ? { duracao: doClipe.duracao } : {}) });
+    if (doClipe?.tempos?.length && !doClipe.ajustar && letraCombina(s.content, doClipe.linhas)) guardarSincronia(s, { video: s.youtube, linhas: doClipe.linhas, tempos: doClipe.tempos, fonte: 'lrclib', ...(doClipe.duracao ? { duracao: doClipe.duracao } : {}) });
     else if (s.sincronia?.provisoria && !s.sincronia.aproximada) {
       const desloc = durClipe > durLrc && durLrc > 0 ? Math.round((durClipe - durLrc) * 10) / 10 : 0;
       guardarSincronia(s, { ...naGravacao(s.youtube), tempos: deslocarTempos(lrc.tempos, desloc), provisoria: true, aproximada: true, desloc });
@@ -22861,6 +23066,21 @@ function letraPelaSincronia(content, sinc) {
   let novo = letraParaChordPro({ titulo: m.title || '', artista: m.artist || '', compositor: m.composer || '', letra: estrofes.map((e) => e.join('\n')).join('\n\n') });
   for (const k of ['youtube', 'cover', 'key', 'capo', 'album', 'year', 'source']) if (m[k]) novo = definirMeta(novo, k, m[k]);
   return novo;
+}
+// A letra sincronizada achada só pelo nome (sem o artista, como nos cantos do PDF importado: "Te Deum") era às vezes de
+// outra música com o mesmo nome, e ela aparecia no lugar da letra da música. Quando a música tem a letra dela (25
+// palavras diferentes ou mais), a sincronizada só vale se ao menos 45% das palavras dela estão na letra da música
+function palavrasDaLetra(linhas) {
+  return new Set(normalizar(linhas.join(' ')).split(' ').filter((p) => p.length >= 4));
+}
+function letraCombina(content, linhas) {
+  if (!linhas?.length) return true;
+  let propria;
+  try { propria = palavrasDaLetra(linhasDaLetra(content || '')); } catch { return true; }
+  if (propria.size < 25) return true;
+  const dela = [...palavrasDaLetra(linhas)];
+  if (!dela.length) return true;
+  return dela.filter((p) => propria.has(p)).length / dela.length >= 0.45;
 }
 function guardarSincronia(song, sinc) {
   // (as palavras escondidas com asteriscos pela fonte da letra voltam a ser as cantadas, pela letra da própria música)
@@ -23233,7 +23453,7 @@ async function partesDaLiturgia({ partes, data }) {
   if (!achadas.length) return null;
   return {
     data,
-    titulo: data === hojeISO() ? 'Liturgia de hoje' : `Liturgia de ${new Date(`${data}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', ...(data.slice(0, 4) !== hojeISO().slice(0, 4) && { year: 'numeric' }) })}`,
+    titulo: data === hojeISO() ? 'Liturgia de hoje' : `Liturgia de ${new Date(`${data}T12:00:00`).toLocaleDateString(LOCALE_DATA, { weekday: 'long', day: 'numeric', month: 'long', ...(data.slice(0, 4) !== hojeISO().slice(0, 4) && { year: 'numeric' }) })}`,
     celebracao: lit?.celebracao || pocket?.titulo || '',
     partes: achadas,
     fontes: [...new Set(achadas.map((p) => p.fonte))],
@@ -23261,7 +23481,7 @@ async function sugestoesDaMissa({ partes, data }) {
   });
   return {
     data,
-    titulo: data === hojeISO() ? 'Missa de hoje' : `Missa de ${new Date(`${data}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', ...(data.slice(0, 4) !== hojeISO().slice(0, 4) && { year: 'numeric' }) })}`,
+    titulo: data === hojeISO() ? 'Missa de hoje' : `Missa de ${new Date(`${data}T12:00:00`).toLocaleDateString(LOCALE_DATA, { weekday: 'long', day: 'numeric', month: 'long', ...(data.slice(0, 4) !== hojeISO().slice(0, 4) && { year: 'numeric' }) })}`,
     celebracao: [lit.celebracao, lit.ano].filter(Boolean).join(', '),
     partes: achadas,
   };
@@ -23457,7 +23677,7 @@ const comPrazo = (promessa, ms) => Promise.race([promessa, new Promise((r) => se
 async function contextoDoApp(pergunta) {
   const hoje = hojeISO();
   const data = dataDaPergunta(pergunta, hoje);
-  const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE_DATA, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const l = [`Hoje é ${dia(hoje)}.`];
   // as leituras direto da CNBB (rápido); a missa com as sugestões de cantos (mais lenta) vem junto, se der tempo
   const [litCnbb, missa] = await Promise.all([
@@ -23810,7 +24030,7 @@ const falaDaResposta = (m) => {
   if (!partes.length) partes.push('Não achei nada sobre isso no acervo nem na internet. Tente perguntar com outras palavras.');
   return partes.join(' ');
 };
-const horaCurta = (t) => (t ? new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '');
+const horaCurta = (t) => (t ? new Date(t).toLocaleTimeString(LOCALE_DATA, { hour: '2-digit', minute: '2-digit' }) : '');
 // o índice das dúvidas: o texto de cada canto do acervo e de cada canto do Hinário (feito uma vez, na 1ª pergunta)
 let indiceDuvidas = null;
 // os arquivos do acervo do Drive (PDFs, áudios, documentos), pelo nome e pela pasta: "tem algo sobre casamento?"
@@ -25069,13 +25289,12 @@ function viewMinutosOuvidos(reg, periodo, r) {
   setHeader('Minutos ouvidos', { back: '#/estatisticas' });
   const dias = segundosPorDia(reg, periodo);
   const max = Math.max(60, ...dias.map((d) => d.s));
-  const letras = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
   const hoje = hojeISO();
   view.innerHTML = `<div class="est est-detalhe">
     <p class="est-periodo">${esc(rotuloDoPeriodo(periodo))}</p>
     <h2 class="est-frase">Você ouviu por ${plural(minutos(r.segundos), 'minuto', 'minutos')} esta semana.</h2>
-    <div class="est-grafico" role="img" aria-label="Minutos ouvidos em cada dia da semana">${dias.map((d, i) => `<div class="est-dia${d.dia === hoje ? ' hoje' : ''}${d.dia > hoje ? ' futuro' : ''}">
-      <small>${d.s >= 60 ? fmtMin(d.s) : ''}</small><span style="--v:${d.s / max}"></span><b>${letras[i]}</b></div>`).join('')}</div>
+    <div class="est-grafico" role="img" aria-label="Minutos ouvidos em cada dia da semana">${dias.map((d) => `<div class="est-dia${d.dia === hoje ? ' hoje' : ''}${d.dia > hoje ? ' futuro' : ''}">
+      <small>${d.s >= 60 ? fmtMin(d.s) : ''}</small><span style="--v:${d.s / max}"></span><b translate="no">${inicialDoDia(d.dia)}</b></div>`).join('')}</div>
     <ol class="est-lista">${r.musicas.slice(0, 5).map((m, i) => `<li><a href="${linkDaOuvida(m)}"><span class="est-pos">${i + 1}</span>
       <span class="est-mini" style="--h:${hue(m.t)}">${capaOuvida(m) ? `<img src="${esc(capaOuvida(m))}" referrerpolicy="no-referrer" alt="" loading="lazy">` : icon('music', 20)}</span>
       <span class="grow"><b>${esc(m.t)}</b>${m.a ? `<small>${esc(m.a)}</small>` : ''}</span><span class="est-min">${fmtMin(m.s)} min</span></a></li>`).join('')}</ol>
@@ -25864,7 +26083,7 @@ function viewNovidades(versao) {
   setTab('');
   setTint('#1f3a44');
   setHeader('Novidades', { back: '#/ajustes/sobre' });
-  const data = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
+  const data = (d) => new Date(d + 'T12:00:00').toLocaleDateString(LOCALE_DATA, { day: 'numeric', month: 'long', year: 'numeric' });
   view.innerHTML = `<h2 class="greet">Novidades do app</h2>
     <p class="muted nv-intro">O que foi corrigido e melhorado em cada atualização. ${noApk() ? '<span class="nv-versao-app">Você está no app de Android.</span>' : `Você está na versão ${esc(APP_VERSAO)}.`}</p>
     <div class="nv-lista">${NOVIDADES.map((n) => {

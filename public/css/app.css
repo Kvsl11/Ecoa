@@ -6953,3 +6953,12 @@ html.com-convite-lista .convite-lista { position: fixed; inset: 0; z-index: 210;
 
 /* o compartilhar da playlist e do repertório: um cartão só, no meio do trilho */
 .cs-lista .cs-trilho { justify-content: center; }
+/* "Manter assim" da Revisão litúrgica */
+.revisao .rev-manter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 0 12px 12px; }
+.revisao .rev-manter small { flex: 1 1 180px; min-width: 0; font-size: 12.5px; line-height: 1.35; }
+/* importação do PDF: as partes completadas pela liturgia do dia */
+.imp-pdf-extra h4 { margin: 14px 0 2px; font-size: 15px; }
+.imp-pdf-extra > p { margin: 0 0 8px; font-size: 13px; }
+.imp-pdf-extra .imp-pdf-lista { max-height: none; }
+.imp-pdf-extra .imp-pdf-carregando { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 13px; }
+.imp-pdf-parte.so-rotulo { cursor: default; }
