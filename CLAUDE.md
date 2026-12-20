@@ -24,7 +24,7 @@ português do Brasil, inglês e espanhol; qualquer outro idioma do aparelho fica
   liturgia). Onde esses nomes aparecem, use `translate="no"` no elemento; um rótulo do app no meio deles leva a
   classe `ui`.
 - O texto que não passa pela tela (aviso do sistema, texto desenhado em canvas, texto de compartilhar) é trocado com
-  `t('…')`, importado de `lib/i18n.js`. Datas e números usam `LOCALE`, não `'pt-BR'`.
+  `t('…')`, importado de `lib/i18n.js`. Datas usam `LOCALE_DATA` (sempre com o dia primeiro) e números usam `LOCALE`, nunca `'pt-BR'` fixo.
 - Escolha traduções do tamanho do texto em português e confira a tela em 390 px nos dois idiomas: nada pode passar da
   largura, quebrar no meio da palavra nem ficar por cima de outro elemento.
 - Os textos nativos do Android ficam em `res/values` (inglês, o padrão), `res/values-pt` e `res/values-es`.

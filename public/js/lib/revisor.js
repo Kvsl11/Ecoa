@@ -30,6 +30,16 @@ const EVANGELICOS = /aline barros|fernandinho|gabriela rocha|isaias saad|diante 
 // a celebração tem Glória mesmo no Advento ou na Quaresma (solenidades, festas e a Ceia do Senhor)
 const ehSolene = (lit) => /solenidade|\bfesta\b|ceia do senhor|natal do senhor|vigilia pascal|domingo da pascoa|anunciacao|imaculada|sao jose/.test(simples(`${lit?.celebracao || ''} ${lit?.semana || ''}`));
 
+// as partes cantadas da missa do dia, na ordem: o Glória só quando ele é cantado (domingo fora do Advento e da
+// Quaresma, solenidade ou festa)
+export function partesDaMissa(lit) {
+  const dia = infoDoDia(lit || {});
+  const solene = ehSolene(lit);
+  const semGloria = (dia.tempo === 'advento' || dia.tempo === 'quaresma') && !solene;
+  const gloria = solene || (dia.domingo && !semGloria);
+  return ['entrada', 'ato', ...(gloria ? ['gloria'] : []), 'salmo', 'aclamacao', 'oferendas', 'santo', 'cordeiro', 'comunhao', 'final'];
+}
+
 // itens: [{ parte (rótulo no repertório), titulo, artista, letra, origem (pasta/arquivo do acervo, subtítulo…), source, songId }]
 // vale para qualquer música (acervo, Hinário, Cindy Ferrarezi, Músicas para Missa, Cifra Club, feitas à mão)
 // recentes: [{ songId, data, nome }] — o mesmo canto em outras missas pouco antes desta
