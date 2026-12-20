@@ -1354,6 +1354,19 @@ body.performance .convite-instalar { display: none; }
 .link-btn:hover { text-decoration: underline; }
 .campo-livre { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
 .campo-livre textarea { font-family: var(--mono); font-size: 13px; line-height: 1.45; resize: vertical; min-height: 160px; white-space: pre; }
+.imp-pdf-campos { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin: 10px 0 6px; }
+.imp-pdf-campos label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.imp-pdf-campos .input { min-width: 0; }
+.imp-pdf-lista { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 2px; max-height: 52vh; overflow: auto; }
+.imp-pdf-item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line, rgba(255, 255, 255, .08)); }
+.imp-pdf-item.fora .imp-pdf-info { opacity: .45; }
+.imp-pdf-usar { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.imp-pdf-usar[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #000; }
+.imp-pdf-info { min-width: 0; display: grid; gap: 2px; }
+.imp-pdf-info b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-pdf-info small { color: var(--muted); font-size: 12px; overflow-wrap: break-word; }
+.imp-pdf-parte { justify-self: start; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 4px; padding: 4px 10px; font-size: 12px; }
+.imp-pdf-parte span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .campos-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 520px) { .campos-2 { grid-template-columns: 1fr; } }
 .partes-grid { display: flex; flex-wrap: wrap; gap: 8px; }

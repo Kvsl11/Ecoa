@@ -5,6 +5,15 @@
 // ao escrever uma nova, apague a mais antiga. A data é a do Brasil (horário de Brasília), não a do servidor.
 export const NOVIDADES = [
   {
+    versao: 687, data: '2026-12-20', titulo: "Importação de repertório em PDF exportado por outro aplicativo de cifras",
+    itens: [
+      { tipo: 'novo', texto: "Foi incluída a importação do PDF de repertório exportado por outros aplicativos de cifras, pela opção Importar arquivos, que passou a aceitar PDF. O texto de cada página é lido com a posição de cada trecho (pdf.js, carregado apenas nesse momento): cada música é separada pelo título no alto da página, com o tom (\"Key\") e a parte da missa escrita abaixo do título; os nomes dos desenhos dos acordes são descartados; o acorde é posicionado na sílaba sobre a qual aparece; as páginas em duas colunas são lidas na ordem correta; e os PDFs somente com a letra também são aceitos. O PDF não é guardado: apenas as músicas e o repertório extraídos dele." },
+      { tipo: 'novo', texto: "O refrão marcado no PDF (\"Chorus\", \"Refrão\", \"Coro\") passou a ser reconhecido como refrão e a estrofe marcada (\"Verse\", \"Estrofe\"), como estrofe; nas músicas sem marcação, o bloco que se repete com a mesma letra é tratado como refrão. Linhas isoladas e curtas, como \"Primeira Parte\" ou \"(4° Domingo do Advento)\", passaram a ser comentários, e não letra." },
+      { tipo: 'novo', texto: "Antes da criação, uma tela de conferência apresenta cada música com o tom, a origem (já presente na biblioteca, encontrada no acervo litúrgico ou nova) e a parte da missa, convertida para os nomes do aplicativo (\"Ofertório\" para Apresentação das Oferendas, \"Final\" para Canto Final) e passível de alteração; cada música pode ser retirada, e o nome e a data do repertório podem ser ajustados. Ao confirmar, o repertório é criado na ordem do PDF, com o nome da celebração do dia. A música já existente na biblioteca é reutilizada sem alteração; a música do acervo com o mesmo título e o mesmo início da letra recebe o autor do acervo; as demais ficam apenas no repertório e recebem o vídeo e a capa em segundo plano, exceto o salmo e a aclamação." },
+      { tipo: 'melhoria', texto: "Verificado em navegador, em 390 px, em português, inglês e espanhol, com o PDF de repertório enviado pelo grupo (10 músicas, 15 páginas): as 10 músicas, os tons, as partes e os refrões foram reconhecidos, o repertório foi criado com o nome \"Missa 20/12/2026 – 4º Domingo do Advento\" e o vídeo foi encontrado para o Santo. Foram incluídos testes automatizados da leitura. Pendente: não executado em aparelho; a posição dos acordes é aproximada pela largura do texto e pode ficar uma ou duas letras deslocada." },
+    ],
+  },
+  {
     versao: 686, data: '2026-12-20', titulo: "Tradução da letra: cada frase deixa de exibir a tradução duas vezes",
     itens: [
       { tipo: 'correcao', texto: "Com a tradução da letra ligada, cada frase exibia a tradução repetida duas vezes ao abrir uma música cuja tradução já estava guardada no aparelho (uma música traduzida antes, ao voltar a ela ou ao chegar a vez dela na fila). A tradução guardada é obtida de imediato, sem consulta ao tradutor, e a rotina que insere as traduções na letra era executada uma segunda vez dentro da primeira: a remoção das traduções anteriores ocorria antes do carregamento, e as duas execuções inseriam a tradução. A remoção passou a ocorrer depois do carregamento, e cada frase passou a exibir a tradução uma única vez; na primeira tradução de uma música, obtida do tradutor com atraso, o problema não ocorria." },
@@ -74,15 +83,6 @@ export const NOVIDADES = [
     itens: [
       { tipo: 'correcao', texto: "Na folha de compartilhar da playlist e do repertório, o cartão era exibido com 50% de opacidade e reduzido, como os cartões laterais do carrossel da música, e parecia embaçado; ao puxar a folha para cima, o cartão não crescia e os destinos não ficavam no pé. A folha passou a usar o mesmo comportamento da folha da música: o cartão aparece inteiro e nítido, centralizado, e, com a folha puxada, ocupa a altura disponível, com as cores e os destinos embaixo. Verificado em navegador nas larguras de celular (390 px) e de tablet (800 px), com a folha normal e puxada." },
       { tipo: 'melhoria', texto: "Pendente: não executado em aparelho." },
-    ],
-  },
-  {
-    versao: 677, data: '2026-11-12', titulo: "Lúmen, convite e mensagens do baixador passam a seguir o idioma do aparelho; a tradução das notificações e do compartilhar passa a ser conferida por teste",
-    itens: [
-      { tipo: 'correcao', texto: "O Lúmen (Gemini) era instruído a responder sempre em português do Brasil, no celular, no servidor e na conversa ao vivo, e a leitura em voz alta usava a voz em português mesmo com o aparelho em inglês ou espanhol. A resposta, a leitura em voz alta e a voz do aparelho passaram a seguir o idioma do aparelho (português do Brasil, inglês ou espanhol; os demais idiomas ficam em inglês, como o aplicativo). No servidor do computador, a mudança vale após a atualização do servidor." },
-      { tipo: 'correcao', texto: "O cartão de reserva do convite, desenhado pelo Android, e o texto que o acompanha estavam fixos em português; passaram a ser lidos dos textos do aplicativo nos três idiomas. Os erros do baixador do celular que ainda não tinham tradução (vídeo longo demais e envio só do áudio) foram incluídos nos dicionários e aparecem traduzidos na notificação de download. Disponível mediante atualização do aplicativo." },
-      { tipo: 'melhoria', texto: "Foi incluído um teste que lê no código todos os textos das notificações e os que passam pela tradução fora da tela (o texto de compartilhar, os cartões desenhados, os avisos do sistema) e falha quando algum deles não existe em inglês ou em espanhol. Na conferência atual, todos os textos estão traduzidos; em teste em navegador, o texto copiado ao compartilhar um repertório saiu como \"Setlist · 9 songs · Sun, 11/15/2026\" em inglês e \"Repertorio · 9 canciones · dom, 15/11/2026\" em espanhol, com os nomes das músicas mantidos como foram escritos." },
-      { tipo: 'melhoria', texto: "Pendente: a conversa com o Lúmen e a leitura em voz alta não foram executadas em aparelho; o cartão nativo do convite não foi gerado em aparelho." },
     ],
   },
 ];

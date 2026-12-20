@@ -43,6 +43,7 @@ import { escolherCifra, parecencaDaLetra } from './lib/cifras.js';
 import { juntarRegistros, mesesFechados, minutos, podar, recentesPorDia, registrar, resumoDoPeriodo, rotuloDoDia, rotuloDoPeriodo, segundosPorDia, semanaDe, somarDias } from './lib/estatisticas.js';
 import { trechoDoRefrao } from './lib/refrao.js';
 import { chaveDaParte } from './lib/missa.js';
+import { chaveDoTexto, lerMusicasDoPdf } from './lib/importar-pdf.js';
 import { codigoQR } from './lib/qr.js';
 import { desenharCartaoDaLista, lerCodigoDaLista, linkDaLista, linkDaListaNoAplicativo, MUSICAS_NO_CARTAO, TAMANHO_DO_CARTAO_DA_LISTA, textoDaLista } from './lib/cartao-lista.js';
 import { videoDoCartao, prepararTrecho } from './lib/cartao-video.js';
@@ -9289,6 +9290,7 @@ async function converterNoAparelho(arquivo) {
 async function importFiles(files) {
   let n = 0;
   let audios = 0;
+  let pdfs = 0;
   for (const file of files) {
     const nome = file.name || 'Música';
     const audio = /^audio\//i.test(file.type) || EXT_AUDIO.test(nome);
@@ -9322,6 +9324,12 @@ async function importFiles(files) {
       }
       continue;
     }
+    // o PDF de um repertório exportado por outro app de cifras: vira as músicas e o repertório (o PDF não fica)
+    if (/\.pdf$/i.test(nome) || file.type === 'application/pdf') {
+      await importarRepertorioPdf(file).catch((e) => toast(String(e?.message || e)));
+      pdfs++;
+      continue;
+    }
     const text = await file.text();
     if (/\.json$/i.test(nome)) {
       try { n += db.importAll(text); } catch (e) { toast(e.message); }
@@ -9332,11 +9340,173 @@ async function importFiles(files) {
     db.saveSong({ content });
     n++;
   }
-  toast(`${n} música(s) importada(s)${audios ? ` · ${audios} áudio(s) salvo(s) no aparelho` : ''}`);
-  route();
+  if (n || !pdfs) toast(`${n} música(s) importada(s)${audios ? ` · ${audios} áudio(s) salvo(s) no aparelho` : ''}`);
+  if (!pdfs) route();
 }
 $('#file-input').addEventListener('change', (e) => { void importFiles([...e.target.files]); e.target.value = ''; });
 const openImport = () => $('#file-input').click();
+
+// ---- Repertório de um PDF de outro app de cifras: o app lê o PDF (pdf.js, carregado só nessa hora), separa as músicas
+// (o título, o tom e a parte da missa de cada uma, a cifra ou só a letra, o refrão marcado ou o que se repete) e monta
+// o repertório pronto, na ordem do PDF. Cada música é procurada antes na biblioteca e no acervo litúrgico (pelo título
+// e pelo começo da letra): a que já existe é usada como está; a nova fica só no repertório e ganha o vídeo e a capa
+// depois, como os cantos do "Montar repertório". O PDF não fica guardado
+const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+let pdfjs = null;
+function carregarPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  pdfjs ||= new Promise((ok, erro) => {
+    const sc = document.createElement('script');
+    sc.src = PDFJS_URL;
+    sc.onload = () => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_URL.replace('pdf.min.js', 'pdf.worker.min.js');
+      ok(window.pdfjsLib);
+    };
+    sc.onerror = () => { pdfjs = null; erro(new Error('Não foi possível carregar o leitor de PDF (sem internet?)')); };
+    document.head.append(sc);
+  });
+  return pdfjs;
+}
+// o texto de cada página, com a posição de cada pedaço (de cima para baixo)
+async function paginasDoPdf(file) {
+  const lib = await carregarPdfJs();
+  const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const paginas = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const pg = await doc.getPage(n);
+    const vp = pg.getViewport({ scale: 1 });
+    const tc = await pg.getTextContent();
+    paginas.push({
+      largura: vp.width, altura: vp.height,
+      itens: tc.items.filter((i) => typeof i.str === 'string').map((i) => ({ str: i.str, x: i.transform[4], y: vp.height - i.transform[5], w: i.width, tam: Math.hypot(i.transform[0], i.transform[1]), fonte: i.fontName })),
+    });
+  }
+  return paginas;
+}
+let canvasMedida = null;
+const medirTexto = (texto, tam) => {
+  canvasMedida ||= document.createElement('canvas').getContext('2d');
+  canvasMedida.font = `${tam}px sans-serif`;
+  return canvasMedida.measureText(texto).width;
+};
+// as partes que o outro app escreve ("Ofertório", "Final", "Cordeiro") com o nome das partes do Ecoa
+const NOME_DA_PARTE = { entrada: 'Entrada', ato: 'Ato Penitencial', gloria: 'Glória', salmo: 'Salmo Responsorial', aclamacao: 'Aclamação ao Evangelho', oferendas: 'Apresentação das Oferendas', santo: 'Santo', cordeiro: 'Cordeiro de Deus', comunhao: 'Comunhão', final: 'Canto Final' };
+const parteDoEcoa = (parte) => {
+  if (!parte) return '';
+  if (/gra[çc]as/i.test(parte)) return 'Ação de Graças';
+  return NOME_DA_PARTE[chaveDaParte(parte)] || parte;
+};
+// o começo da letra (só as letras do alfabeto), para saber se duas músicas de mesmo nome são a mesma
+const comecoDaLetra = (content, n = 40) => chaveDoTexto(String(content || '').split('\n').filter((l) => !/^\s*\{/.test(l)).join(' ').replace(/\[[^\]]*\]/g, '')).slice(0, n);
+const mesmaLetra = (a, b) => {
+  // (60 letras: as aclamações começam todas com "Aleluia, aleluia, aleluia"; a mesma é a que segue igual depois)
+  const x = comecoDaLetra(a, 60);
+  return x.length >= 12 && comecoDaLetra(b, 600).includes(x);
+};
+// onde a música do PDF já está: na biblioteca (qualquer música do app) ou no acervo litúrgico
+async function acharNoApp(m) {
+  const t = normalizar(m.titulo);
+  const doApp = db.songs().find((s) => normalizar(s.title || '') === t && mesmaLetra(m.chordpro, s.content));
+  if (doApp) return { tipo: 'biblioteca', song: doApp };
+  const ac = await acervoClassificado().catch(() => null);
+  const chave = chaveDaParte(m.parte || '');
+  const candidatos = (ac?.musicas || []).filter((x) => normalizar(x.titulo || '') === t && mesmaLetra(m.chordpro, x.chordpro));
+  const doAcervo = candidatos.find((x) => chave && chaveDaParte(x.parte || '') === chave) || candidatos[0];
+  if (doAcervo) return { tipo: 'acervo', musica: doAcervo };
+  return { tipo: 'nova' };
+}
+// o domingo desta semana (hoje, se for domingo)
+const proximoDomingo = () => { const h = hojeISO(); return somaDias(h, (7 - new Date(h + 'T12:00:00').getDay()) % 7); };
+
+async function importarRepertorioPdf(file) {
+  toast(`Lendo “${file.name}”…`);
+  const musicas = lerMusicasDoPdf(await paginasDoPdf(file), { medir: medirTexto });
+  if (!musicas.length) { toast('Não encontrei músicas neste PDF'); return; }
+  const itens = await Promise.all(musicas.map(async (m) => ({ m, parte: parteDoEcoa(m.parte), onde: await acharNoApp(m), usar: true })));
+  const r = await conferirImportacaoPdf(itens);
+  if (!r) return;
+  const escolhidos = itens.filter((x) => x.usar);
+  const items = [];
+  const novas = [];
+  for (const x of escolhidos) {
+    let song;
+    if (x.onde.tipo === 'biblioteca') song = x.onde.song;
+    else if (x.onde.tipo === 'acervo' && !x.m.comAcordes && /\[[A-G]/.test(x.onde.musica.chordpro || '')) {
+      // (o PDF só com a letra e o acervo com a cifra: fica a do acervo, como no "Montar repertório")
+      song = db.songBySource(x.onde.musica.fonte) || db.saveSong({ content: x.onde.musica.chordpro, source: x.onde.musica.fonte, soNoRepertorio: true });
+    } else {
+      // a do PDF (a versão do grupo, no tom dele), com o autor do acervo quando ela está lá (o vídeo certo vem por ele)
+      let content = x.m.chordpro;
+      if (x.onde.tipo === 'acervo' && x.onde.musica.autor) content = definirMeta(content, 'artist', x.onde.musica.autor);
+      song = db.saveSong({ content, soNoRepertorio: true });
+      novas.push({ id: song.id, dica: x.onde.tipo === 'acervo' ? x.onde.musica.fonte : '', parte: chaveDaParte(x.m.parte || '') });
+    }
+    items.push({ songId: song.id, label: x.parte });
+  }
+  let nome = r.nome;
+  if (!r.nomeEditado) {
+    const lit = liturgiaGuardada(r.data) || await noMaximo(getLiturgiaDoDia(r.data), 8000, null).catch(() => null);
+    if (lit?.celebracao) nome = `Missa ${fmtData(r.data)} – ${lit.celebracao}`;
+  }
+  const set = db.saveSet({ name: nome, date: r.data, items });
+  desenharLateral();
+  toast(`Repertório criado com ${items.length} músicas`, 4000);
+  location.hash = '#/repertorio/' + set.id;
+  // (o vídeo e a capa das músicas novas, três por vez, sem segurar a tela; o salmo e a aclamação do PDF não têm um
+  // vídeo certo para procurar)
+  const fila = novas.filter((x) => !['salmo', 'aclamacao'].includes(x.parte));
+  const trabalhar = async () => { while (fila.length) await videoDaImportada(fila.shift()).catch(() => null); };
+  void Promise.all([trabalhar(), trabalhar(), trabalhar()]);
+}
+async function videoDaImportada({ id, dica }) {
+  let x = db.song(id);
+  if (!x || x.youtube || !navigator.onLine) return;
+  const v = await noMaximo(videoDaMusica(x.title, x.artist, dica || x.source), 20000, null).catch(() => null);
+  x = db.song(id);
+  if (!x || x.youtube) return;
+  if (!v?.url) { db.updateSong(id, { videoProcuradoEm: Date.now() }); return; }
+  db.saveSong({ ...x, content: definirMeta(x.content, 'youtube', v.url), videoProcuradoEm: Date.now() });
+  void prepararMusicaAoAbrir(db.song(id)).catch(() => null);
+}
+// a conferência antes de criar: o nome e a data do repertório e, de cada música, a parte (dá para trocar), de onde
+// ela vem e se entra
+function conferirImportacaoPdf(itens) {
+  const data0 = proximoDomingo();
+  const nome0 = `Missa ${fmtData(data0)}`;
+  const onde = (x) => (x.onde.tipo === 'biblioteca' ? 'Já está na biblioteca' : x.onde.tipo === 'acervo' ? 'Encontrada no acervo' : x.m.comAcordes ? 'Nova, com cifra' : 'Nova, só a letra');
+  const linha = (x, i) => `<li class="imp-pdf-item${x.usar ? '' : ' fora'}" data-i="${i}">
+      <button class="imp-pdf-usar" data-usar="${i}" role="checkbox" aria-checked="${x.usar}" aria-label="Incluir no repertório">${icon(x.usar ? 'check' : 'plus', 16)}</button>
+      <div class="imp-pdf-info"><b translate="no">${esc(x.m.titulo)}</b><small>${[x.m.tom ? `<span translate="no">${esc(x.m.tom)}</span>` : '', `<span>${esc(onde(x))}</span>`, x.m.refroes ? `<span>${x.m.refroes === 1 ? '1 refrão' : `${x.m.refroes} refrões`}</span>` : ''].filter(Boolean).join(' · ')}</small>
+      <button class="chip imp-pdf-parte" data-parte="${i}" aria-label="Parte da missa"><span${x.parte && !PARTES_MISSA.includes(x.parte) ? ' translate="no"' : ''}>${esc(x.parte || 'Sem parte')}</span>${icon('edit', 13)}</button></div></li>`;
+  return openDialog(`<h3>Repertório do PDF</h3>
+    <p class="muted">${itens.length === 1 ? '1 música encontrada no PDF.' : `${itens.length} músicas encontradas no PDF.`} Confira a parte de cada uma antes de criar o repertório.</p>
+    <div class="imp-pdf-campos"><label>Nome<input class="input" id="imp-nome" value="${esc(nome0)}"></label><label>Data<input class="input" type="date" id="imp-data" value="${data0}"></label></div>
+    <ol class="imp-pdf-lista">${itens.map(linha).join('')}</ol>
+    <div class="acts"><button class="btn ghost" data-no>Cancelar</button><button class="btn primary" data-ok>${icon('check', 16)} Criar repertório</button></div>`,
+  (dlg, done) => {
+    const nome = $('#imp-nome', dlg);
+    const data = $('#imp-data', dlg);
+    let editado = false;
+    nome.addEventListener('input', () => { editado = true; });
+    data.addEventListener('change', () => { if (!editado && data.value) nome.value = `Missa ${fmtData(data.value)}`; });
+    const redesenhar = (i) => { const li = $(`[data-i="${i}"]`, dlg); li.outerHTML = linha(itens[i], i); };
+    $('.imp-pdf-lista', dlg).addEventListener('click', async (e) => {
+      const u = e.target.closest('[data-usar]');
+      if (u) { const i = Number(u.dataset.usar); itens[i].usar = !itens[i].usar; redesenhar(i); return; }
+      const p = e.target.closest('[data-parte]');
+      if (p) {
+        const i = Number(p.dataset.parte);
+        const v = await escolherParte(itens[i].parte, itens[i].m.titulo);
+        if (v !== null) { itens[i].parte = v; redesenhar(i); }
+      }
+    });
+    $('[data-no]', dlg).onclick = () => done(null);
+    $('[data-ok]', dlg).onclick = () => {
+      if (!itens.some((x) => x.usar)) { toast('Escolha ao menos uma música'); return; }
+      done({ nome: nome.value.trim() || nome0, nomeEditado: editado && Boolean(nome.value.trim()), data: data.value || data0 });
+    };
+  });
+}
 
 // ------------------------------------------------------------- início
 
